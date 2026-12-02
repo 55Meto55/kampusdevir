@@ -222,7 +222,7 @@ Keşfet kartlarında sol **mod/durum şeridi** (free / swap / reserved) kullanı
 ### Kurulum
 
 ```bash
-git clone (https://github.com/55Meto55/kampusdevir).git
+git clone https://github.com/55Meto55/kampusdevir.git
 cd kampusdevir/app
 npm install
 npm start
