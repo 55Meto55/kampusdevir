@@ -9,7 +9,7 @@ Dönem sonu / taşınma / ders değişiminde kitap ve eşya WhatsApp veya Facebo
 | Öğrenci | Mertcan Pala · **231903029** |
 | Ders | Mobil Uygulama Geliştirme — Final (6 hafta) |
 | Uygulama adı | KampüsDevir |
-| Depo | [github.com/hbozcal/kampusdevir](https://github.com/hbozcal/kampusdevir) |
+| Depo | https://github.com/55Meto55/kampusdevir |
 | Figma | [MVP 6 ekran](https://www.figma.com/design/ptniqHQMDrtcz0LjDuH5Pg) |
 | Paket | `com.mertcanpala.kampusdevir` |
 | Platform | Android (öncelik) · Expo SDK 58 · Expo Go / emülatör |
@@ -222,7 +222,7 @@ Keşfet kartlarında sol **mod/durum şeridi** (free / swap / reserved) kullanı
 ### Kurulum
 
 ```bash
-git clone https://github.com/hbozcal/kampusdevir.git
+git clone (https://github.com/55Meto55/kampusdevir).git
 cd kampusdevir/app
 npm install
 npm start
