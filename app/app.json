@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "KampüsDevir",
+    "slug": "kampusdevir",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "scheme": "kampusdevir",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.mertcanpala.kampusdevir",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Paylaşım fotoğrafı eklemek için kamera kullanılır.",
+        "NSPhotoLibraryUsageDescription": "Paylaşım fotoğrafı seçmek için galeri kullanılır."
+      }
+    },
+    "android": {
+      "package": "com.mertcanpala.kampusdevir",
+      "adaptiveIcon": {
+        "backgroundColor": "#E8F1EC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Paylaşım fotoğrafı seçmek için galeri erişimi gerekir.",
+          "cameraPermission": "Paylaşım fotoğrafı çekmek için kamera erişimi gerekir."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
