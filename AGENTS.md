@@ -1,6 +1,6 @@
 # KampüsDevir — Agent kuralları
 
-Bu depo **Mobil Uygulama Geliştirme** ders projesi iskeletidir. Referans kalıp: `mobil-uygulama-final` (KomşuKapısı).
+Bu depo **Mobil Uygulama Geliştirme** ders projesi iskeletidir. 
 
 ## Yapı
 
