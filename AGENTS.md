@@ -1,41 +1,48 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+# KampüsDevir — Agent kuralları
 
-## Expo has changed — do not trust your training data
+Bu depo **Mobil Uygulama Geliştirme** ders projesi iskeletidir. Referans kalıp: `mobil-uygulama-final` (KomşuKapısı).
 
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
+## Yapı
 
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
-
-## Commands
-
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
-```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+```
+/
+├── README.md
+├── app/                 ← Expo uygulaması (çalıştırılacak kök)
+│   ├── app/             ← Expo Router rotaları
+│   └── src/             ← components, hooks, lib, repository, theme, types
+├── design/              ← tasarım sistemi + prototip
+├── docs/                ← hafta-1|2|3 raporları, ajan tartışması, AI günlüğü
+└── secrets/             ← Git dışı
 ```
 
-Run lint and typecheck before declaring any task done.
+## Expo
 
-## Navigation & Routing
+- SDK major: `app/package.json` içindeki `expo` sürümü.
+- Rotalar: `app/app/` — `_layout.tsx` navigator, dosya = ekran.
+- Non-route kod: `app/src/`.
+- Bağımlılık: `npx expo install <paket>` (SDK uyumlu sürüm).
+- Çalıştır: `cd app && npm start`
+- Bitirmeden: `npm run typecheck`
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+## Ürün
 
-## Building with EAS
+- Ad: **KampüsDevir** — üniversite içi ihtiyaç fazlası paylaşım/takas
+- Auth: `.edu.tr` e-posta doğrulama (demo OTP lokal)
+- Kampüs izolasyonu: `university_domain`
+- Durum makinesi: available → reserved → completed
+- Güven puanı: başlangıç 100; tamamla +5; sebepsiz iptal −10
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
+## Haftalık fazlar
 
-## Rules
+| Hafta | Odak |
+| --- | --- |
+| 1 | Problem, persona, şema, wireframe, .edu.tr giriş |
+| 2 | Keşfet, paylaşım ekle/filtre, profil |
+| 3 | Talep, rezervasyon, iki taraflı teslim, güven puanı |
 
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+## Kurallar
+
+- Türkçe UI metinleri; suçlamayan mikro kopya.
+- Ev adresi yok; kampüs teslim noktaları.
+- Commit’e Cursor imzası / Co-authored-by ekleme.
+- AI kullanımı `docs/ai-gunlugu.md` satırına yazılır.

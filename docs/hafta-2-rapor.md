@@ -1,0 +1,76 @@
+﻿# Haftalık Rapor – Hafta 2
+
+| | | | |
+| --- | --- | --- | --- |
+| Öğrenci | Mertcan Pala | Numara | 231903029 |
+| Proje | KampüsDevir | Tarih | 02.03.2026 |
+| Ders | Mobil Uygulama Geliştirme | Paket | `com.mertcanpala.kampusdevir` |
+
+## 1. Hedef
+
+Kodlamaya geçmeden / çekirdek öncesi ekran akışını, rakip farkını, mimari seçimini sabitlemek; açılış + keşfet + paylaşım + profil iskeletinin HCI kararlarını göstermek.
+
+## 2. Ekran akışı (≥6)
+
+| # | Ekran | Rota (hedef) | Ne işe yarar |
+| --- | --- | --- | --- |
+| 1 | Açılış | `app/index` | Marka, değer özeti, CTA |
+| 2 | `.edu.tr` giriş | `auth` | E-posta + demo OTP |
+| 3 | Keşfet | `(tabs)/index` | Liste, filtre çipleri, durum rozetleri |
+| 4 | İlan detay | `item/[id]` | Mod, nokta, talep CTA |
+| 5 | Paylaşım ekle | `(tabs)/paylas` | Form; teslim noktası zorunlu |
+| 6 | Profil | `(tabs)/profil` | Güven puanı, ilanlarım özeti |
+
+**Akış:** Açılış → `.edu.tr` OTP → Keşfet ⇄ Paylaş ⇄ Profil → Detay → (Hafta 3) Talep.
+
+Yedek wireframe: [`design/prototype.html`](../design/prototype.html) · tasarım tokenları: [`design/DESIGN-SYSTEM.md`](../design/DESIGN-SYSTEM.md).
+
+## 3. Rakipler ve fark
+
+| Uygulama / kanal | Ne yapıyor | Zayıf yön |
+| --- | --- | --- |
+| Sahibinden / Letgo | İkinci el satış | Kampüs kapalı ağ yok; adres/kargo odaklı |
+| WhatsApp öğrenci grupları | Hızlı duyuru | Mesaj kaybolur; durum yok; spam |
+| Üniversite Facebook grupları | Duyuru duvarı | Moderasyon zayıf; teslim belirsiz |
+
+**Fark:** KampüsDevir **`.edu.tr` doğrulamalı** kapalı ağ + **kampüs teslim noktası** zorunlu + **güven puanı**; ev adresi yok; Ücretsiz / Takas (para yok).
+
+## 4. Mimari seçimi
+
+| Seçenek | Artı | Eksi |
+| --- | --- | --- |
+| Expo Router + expo-sqlite | Tek dil, hızlı MVP, Room karşılığı | Çok cihaz senkron yok (demo) |
+| Native Room + kendi API | Tam kontrol | Backend süresi |
+| Yalnız AsyncStorage | Basit | İlişkisel şema zayıf |
+
+**Seçim:** **Expo SDK 58** · TypeScript · **Expo Router** (Stack + Tabs) · **expo-sqlite** (users / items / requests) · **demo OTP** (Supabase/Firebase opsiyonel stub; config yoksa lokal).
+
+```
+UI (Router) → hooks / session → repository → expo-sqlite
+                                      └─ auth stub (OTP demo)
+```
+
+Ayrıntı: [`docs/mimari-diyagram.md`](mimari-diyagram.md).
+
+## 5. HCI kararları (bu hafta)
+
+- Filtre çipleri: Tümü · Ücretsiz · Takas · kategori
+- Durum rozetleri: Müsait · Rezerve · Tamamlandı (renkler sabit)
+- Teslim noktası **zorunlu** (kütüphane / yemekhane / fakülte)
+- **Ev adresi alanı yok**
+- Dokunma ≥48dp; Source Sans 3; WCAG AA
+
+Ayrıntı: [`docs/hci-shneiderman.md`](hci-shneiderman.md).
+
+## 6. Kanıt checklist
+
+- [x] ≥6 ekran akışı listesi
+- [x] Rakip tablosu + tek cümlelik fark
+- [x] Mimari: Expo Router + expo-sqlite + demo OTP
+- [x] HCI: filtre, rozet, teslim noktası, adres yok
+- [x] Prototip HTML / design system
+- [x] AI günlüğü satırları
+
+## 7. Gelecek hafta
+
+Talep → rezervasyon → iki taraflı teslim onayı → güven puanı (+5 / −10); durum makinesi `available → reserved → completed`.
