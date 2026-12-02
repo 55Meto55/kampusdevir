@@ -9,6 +9,8 @@ Dönem sonu / taşınma / ders değişiminde kitap ve eşya WhatsApp veya Facebo
 | Öğrenci | Mertcan Pala · **231903029** |
 | Ders | Mobil Uygulama Geliştirme — Final (6 hafta) |
 | Uygulama adı | KampüsDevir |
+| Depo | [github.com/hbozcal/kampusdevir](https://github.com/hbozcal/kampusdevir) |
+| Figma | [MVP 6 ekran](https://www.figma.com/design/ptniqHQMDrtcz0LjDuH5Pg) |
 | Paket | `com.mertcanpala.kampusdevir` |
 | Platform | Android (öncelik) · Expo SDK 58 · Expo Go / emülatör |
 | Dil | TypeScript · React Native · React 19 |
@@ -220,13 +222,14 @@ Keşfet kartlarında sol **mod/durum şeridi** (free / swap / reserved) kullanı
 ### Kurulum
 
 ```bash
-cd app
+git clone https://github.com/hbozcal/kampusdevir.git
+cd kampusdevir/app
 npm install
 npm start
 ```
 
 1. QR kodu Expo Go ile okutun **veya** terminalde `a` ile Android’e bağlayın.  
-2. `.edu.tr` e-posta + demo OTP ile girin.  
+2. `.edu.tr` e-posta + demo OTP `123456` ile girin (ör. `ornek@alparslan.edu.tr`).  
 3. Örnek ilanlar sqlite’a seed edilir; Keşfet’te görünür.
 
 ### Monorepo notu
