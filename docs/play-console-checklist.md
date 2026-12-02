@@ -18,7 +18,7 @@ Dashboard’da **Uygulamanızın kurulumunu tamamlayın → Görevleri görünt�
 
 1. Aç: **Gizlilik politikasını ayarlayın**
 2. URL (push sonrası):  
-   `https://github.com/hbozcal/kampusdevir/blob/main/docs/gizlilik-politikasi.md`  
+   `https://github.com/55Meto55/kampusdevir/blob/master/docs/gizlilik-politikasi.md`  
    (Google reddederse GitHub Pages veya public HTML.)
 3. Kaydet.
 
