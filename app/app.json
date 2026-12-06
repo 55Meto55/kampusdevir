@@ -2,32 +2,32 @@
   "expo": {
     "name": "KampüsDevir",
     "slug": "kampusdevir",
-    "version": "1.0.0",
+    "version": "1.0.4",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "scheme": "kampusdevir",
-    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0d47a1"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mertcanpala.kampusdevir",
-      "infoPlist": {
-        "NSCameraUsageDescription": "Paylaşım fotoğrafı eklemek için kamera kullanılır.",
-        "NSPhotoLibraryUsageDescription": "Paylaşım fotoğrafı seçmek için galeri kullanılır."
-      }
+      "bundleIdentifier": "com.mertcanpala.kampusdevir"
     },
     "android": {
-      "package": "com.mertcanpala.kampusdevir",
       "adaptiveIcon": {
-        "backgroundColor": "#E8F1EC",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0d47a1"
       },
-      "predictiveBackGestureEnabled": false,
+      "package": "com.mertcanpala.kampusdevir",
       "permissions": [
         "CAMERA",
-        "READ_MEDIA_IMAGES"
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -36,18 +36,27 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font",
       "expo-sqlite",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Paylaşım fotoğrafı seçmek için galeri erişimi gerekir.",
-          "cameraPermission": "Paylaşım fotoğrafı çekmek için kamera erişimi gerekir."
+          "photosPermission": "Uygulama fotoğraf seçmek için galeriye erişim izni gerektirir.",
+          "cameraPermission": "Uygulama ilan için fotoğraf çekmek için kamera izni gerektirir."
         }
-      ]
+      ],
+      "expo-asset",
+      "expo-secure-store",
+      "expo-font"
     ],
-    "experiments": {
-      "typedRoutes": true
-    }
+    "scheme": "kampusdevir",
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "kampusdevir"
+      }
+    },
+    "owner": "55Meto55"
   }
 }
