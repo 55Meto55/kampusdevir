@@ -94,7 +94,9 @@ export default function SplashGate() {
           onPress={() => router.replace(loggedIn ? '/(tabs)' : '/auth')}
         />
         <AppText variant="caption" style={styles.hint}>
-          {loggedIn ? 'Teslim noktaları kampüs içinde' : 'Demo doğrulama kodu: 123456'}
+          {loggedIn
+            ? 'Teslim noktaları kampüs içinde'
+            : 'Kurumsal .edu.tr e-postanıza 6 haneli doğrulama kodu gönderilir'}
         </AppText>
       </View>
     </View>
