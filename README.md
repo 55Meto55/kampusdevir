@@ -16,7 +16,7 @@ Dönem sonu / taşınma / ders değişiminde kitap ve eşya WhatsApp veya Facebo
 | Dil | TypeScript · React Native · React 19 |
 | Navigasyon | Expo Router (Stack + Tabs) |
 | Yerel veri | `expo-sqlite` (Room karşılığı) |
-| Auth | `.edu.tr` + demo OTP (Supabase/Firebase opsiyonel stub) |
+| Auth | Gerçek `.edu.tr` SMTP OTP (`kd-email-otp` Edge Function + HMAC-SHA256) |
 | Sürüm | `1.0.0` (ders prototipi) |
 | Öğrenci no | **231903029** |
 | Durum | MVP + Hafta 1–3 PDF/kanıt + EAS yolu · Figma frame’ler hazır |
@@ -91,7 +91,7 @@ Ayrıntı: [docs/hafta-1-rapor.md](docs/hafta-1-rapor.md).
 
 | Özellik | Açıklama |
 | --- | --- |
-| `.edu.tr` giriş | Domain kontrolü + demo OTP |
+| `.edu.tr` giriş | Katı domain kontrolü + gerçek 6 haneli e-posta OTP |
 | Keşfet | Liste, filtre çipleri, durum rozetleri |
 | Paylaşım | Ücretsiz / Takas; teslim noktası zorunlu |
 | Talep / rezervasyon | available → reserved |
@@ -122,7 +122,7 @@ Belgeler: [docs/hci-shneiderman.md](docs/hci-shneiderman.md) · [design/DESIGN-S
 | # | Ekran | Rota (hedef) | Ne işe yarar |
 | --- | --- | --- | --- |
 | 1 | Açılış | `app/index.tsx` | Marka, CTA |
-| 2 | `.edu.tr` giriş | `auth` | E-posta + demo OTP |
+| 2 | `.edu.tr` giriş | `auth` | Kurumsal e-posta + gerçek 6 haneli OTP |
 | 3 | Keşfet | `(tabs)/index` | Liste, filtre, rozet |
 | 4 | İlan detay | `item/[id]` | Talep CTA, nokta |
 | 5 | Paylaş | `(tabs)/paylas` | Form, nokta zorunlu |
@@ -229,7 +229,7 @@ npm start
 ```
 
 1. QR kodu Expo Go ile okutun **veya** terminalde `a` ile Android’e bağlayın.  
-2. `.edu.tr` e-posta + demo OTP `123456` ile girin (ör. `ornek@alparslan.edu.tr`).  
+2. Gerçek `.edu.tr` üniversite e-postanızı girin ve gelen kutunuza düşen 6 haneli tek kullanımlık OTP kodu ile doğrulayın.  
 3. Örnek ilanlar sqlite’a seed edilir; Keşfet’te görünür.
 
 ### Monorepo notu
@@ -408,7 +408,7 @@ Ayrıntı: [docs/hafta-3-rapor.md](docs/hafta-3-rapor.md) · [docs/ajan-tartisma
 | 1 | Problem, persona, şema, wireframe, .edu.tr | Tamam (MD+PDF) |
 | 2 | HCI, mimari, keşfet/paylaş/profil | Tamam (MD+PDF+kod) |
 | 3 | Talep, rezervasyon, çift onay, güven + kısıt | Tamam (kod+kanıt+EAS yolu) |
-| 4 | Çekirdek 2 pekiştirme + AI kod sorgulama | Planlı |
+| 4 | Gerçek `.edu.tr` SMTP OTP kısıtı + AI kod sorgulama | Tamam (`docs/hafta-4-rapor.md`) |
 | 5 | Test planı, mağaza sayfası, ASO | Planlı |
 | 6 | Kod donması, final paket, savunma | Planlı |
 
@@ -416,7 +416,7 @@ Ayrıntı: [docs/hafta-3-rapor.md](docs/hafta-3-rapor.md) · [docs/ajan-tartisma
 
 ## Bilinen sınırlar
 
-- Gerçek SMTP / push yok; demo OTP (`123456`).  
+- OTP gönderimi için aktif internet bağlantısı gerekir (Gmail SMTP + Supabase Edge Function `kd-email-otp`); ilan taslakları çevrimdışı kaydedilebilir.  
 - Uzak backend bağlı değil; lokal sqlite (+ offline draft).  
 - Mesajlaşma çekirdek özellik değil (durum makinesi yeterli).  
 - Figma frame’ler hazır; Play reactions MCP kota nedeniyle elle bağlanır (`design/FIGMA.md`).  

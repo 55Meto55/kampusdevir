@@ -27,7 +27,7 @@ Bu depo **Mobil Uygulama Geliştirme** ders projesi iskeletidir.
 ## Ürün
 
 - Ad: **KampüsDevir** — üniversite içi ihtiyaç fazlası paylaşım/takas
-- Auth: `.edu.tr` e-posta doğrulama (demo OTP lokal)
+- Auth: Gerçek `.edu.tr` e-posta OTP doğrulaması (`kd-email-otp` Edge Function + SMTP)
 - Kampüs izolasyonu: `university_domain`
 - Durum makinesi: available → reserved → completed
 - Güven puanı: başlangıç 100; tamamla +5; sebepsiz iptal −10
