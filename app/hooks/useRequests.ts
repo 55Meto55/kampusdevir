@@ -1,0 +1,86 @@
+'use client';
+
+import { useState, useEffect, useCallback } from 'react';
+import { cloudRequestsRepo } from '@/lib/cloudRepo';
+import { useAuth } from '@/lib/auth';
+import type { Request } from '@/types';
+
+export function useRequests() {
+  const { user, refreshUser } = useAuth();
+  const [sentRequests, setSentRequests] = useState<Request[]>([]);
+  const [receivedRequests, setReceivedRequests] = useState<Request[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const loadRequests = useCallback(async () => {
+    if (!user) {
+      setSentRequests([]);
+      setReceivedRequests([]);
+      setLoading(false);
+      return;
+    }
+    try {
+      setLoading(true);
+      const [sent, received] = await Promise.all([
+        cloudRequestsRepo.findByRequester(user.id),
+        cloudRequestsRepo.findReceivedByOwner(user.id),
+      ]);
+      setSentRequests(sent);
+      setReceivedRequests(received);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    void loadRequests();
+  }, [loadRequests]);
+
+  const createRequest = useCallback(
+    async (itemId: number) => {
+      if (!user) throw new Error('Kullanıcı bulunamadı');
+      const requestId = await cloudRequestsRepo.create(itemId, user.id);
+      await loadRequests();
+      return requestId;
+    },
+    [user, loadRequests]
+  );
+
+  const acceptRequest = useCallback(
+    async (requestId: number) => {
+      if (!user) return;
+      await cloudRequestsRepo.accept(requestId);
+      await loadRequests();
+    },
+    [user, loadRequests]
+  );
+
+  const confirmDelivery = useCallback(
+    async (requestId: number) => {
+      await cloudRequestsRepo.confirmDelivery(requestId);
+      await Promise.all([loadRequests(), refreshUser()]);
+    },
+    [loadRequests, refreshUser]
+  );
+
+  const cancelRequest = useCallback(
+    async (requestId: number, _isOwner: boolean) => {
+      if (!user) return;
+      await cloudRequestsRepo.cancel(requestId);
+      await Promise.all([loadRequests(), refreshUser()]);
+    },
+    [user, loadRequests, refreshUser]
+  );
+
+  return {
+    sentRequests,
+    receivedRequests,
+    loading,
+    refetch: loadRequests,
+    createRequest,
+    acceptRequest,
+    confirmDelivery,
+    cancelRequest,
+  };
+}
