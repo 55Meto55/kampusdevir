@@ -1,48 +1,27 @@
-# KampüsDevir — Agent kuralları
+# KampüsDevir — Geliştirme ve Mimari Kuralları
 
-Bu depo **Mobil Uygulama Geliştirme** ders projesi iskeletidir. 
+Bu depo **Mobil Uygulama Geliştirme** dersi kapsamında geliştirilen **KampüsDevir** (`com.mertcanpala.kampusdevir`) projesini içerir.
 
-## Yapı
+## Klasör Yapısı
 
 ```
 /
 ├── README.md
-├── app/                 ← Expo uygulaması (çalıştırılacak kök)
-│   ├── app/             ← Expo Router rotaları
-│   └── src/             ← components, hooks, lib, repository, theme, types
-├── design/              ← tasarım sistemi + prototip
-├── docs/                ← hafta-1|2|3 raporları, ajan tartışması, AI günlüğü
-└── secrets/             ← Git dışı
+├── app/                          ← Expo SDK 52 mobil uygulama kökü
+│   ├── app/                      ← Expo Router ekran rotaları
+│   ├── components/               ← Yeniden kullanılabilir UI bileşenleri
+│   ├── hooks/                    ← Bulut ve çevrimdışı veri kancaları
+│   ├── lib/                      ← Supabase, CloudRepo, Auth ve Offline SQLite
+│   ├── constants/                ← Renkler ve kampüs teslim noktaları
+│   └── types/                    ← TypeScript arayüzleri
+├── supabase/functions/           ← kd-email-otp Edge Function (gerçek SMTP OTP)
+├── design/                       ← Tasarım sistemi ve prototipler
+└── docs/                         ← Haftalık raporlar, AI günlüğü ve gizlilik politikası
 ```
 
-## Expo
+## Temel İlkeler
 
-- SDK major: `app/package.json` içindeki `expo` sürümü.
-- Rotalar: `app/app/` — `_layout.tsx` navigator, dosya = ekran.
-- Non-route kod: `app/src/`.
-- Bağımlılık: `npx expo install <paket>` (SDK uyumlu sürüm).
-- Çalıştır: `cd app && npm start`
-- Bitirmeden: `npm run typecheck`
-
-## Ürün
-
-- Ad: **KampüsDevir** — üniversite içi ihtiyaç fazlası paylaşım/takas
-- Auth: Gerçek `.edu.tr` e-posta OTP doğrulaması (`kd-email-otp` Edge Function + SMTP)
-- Kampüs izolasyonu: `university_domain`
-- Durum makinesi: available → reserved → completed
-- Güven puanı: başlangıç 100; tamamla +5; sebepsiz iptal −10
-
-## Haftalık fazlar
-
-| Hafta | Odak |
-| --- | --- |
-| 1 | Problem, persona, şema, wireframe, .edu.tr giriş |
-| 2 | Keşfet, paylaşım ekle/filtre, profil |
-| 3 | Talep, rezervasyon, iki taraflı teslim, güven puanı |
-
-## Kurallar
-
-- Türkçe UI metinleri; suçlamayan mikro kopya.
-- Ev adresi yok; kampüs teslim noktaları.
-- Commit’e Cursor imzası / Co-authored-by ekleme.
-- AI kullanımı `docs/ai-gunlugu.md` satırına yazılır.
+- **Kimlik Doğrulama Kısıtı:** Yalnızca `.edu.tr` uzantılı üniversite e-postalarına gönderilen gerçek 6 haneli SMTP OTP (`kd-email-otp`) ile giriş yapılır; sabit/sahte demo kod kullanılmaz.
+- **Veri Katmanı:** Canlı veriler Supabase PostgreSQL (RLS korumalı `kd_users`, `kd_items`, `kd_requests`, `kd_email_otps`) üzerinde, çevrimdışı taslaklar ise cihazda `expo-sqlite` üzerinde tutulur.
+- **Güvenli Teslim:** Ev/yurt adresi alanı yoktur; yalnızca kampüs içi ortak teslim noktaları seçilebilir.
+- **Sürüm Geçmişi:** Her özellik küçük, atomik commit'ler halinde gönderilir; AI kullanımı `docs/ai-gunlugu.md` tablosuna eklenir (eski satırlar silinmez).
