@@ -91,7 +91,13 @@ Dönem sonu / taşınma / ders değişiminde ihtiyaç fazlası eşya ve kitaplar
 Kağıt notları ve 6 ekran küçük mock’lar: [`design/prototype.html`](../design/prototype.html).  
 Ekranlar: Açılış · `.edu.tr` giriş · Keşfet · İlan detay · Paylaşım ekle · Profil.
 
-## 8. Kanıt checklist
+## 8. Doğrulanabilir Git Depo ve Commit Kanıtları
+
+- **GitHub Deposu:** https://github.com/55Meto55/kampusdevir
+- [`28dab09`](https://github.com/55Meto55/kampusdevir/commit/28dab09) — İlk depo kurulumu (`Initial commit`)
+- [`a585838`](https://github.com/55Meto55/kampusdevir/commit/a585838) — Haftalık raporlar, problem/persona tanımı, kağıt çizim ve gizlilik paketi
+
+## 9. Kanıt checklist
 
 - [x] Problem cümlesi + hedef kullanıcı
 - [x] 3 persona

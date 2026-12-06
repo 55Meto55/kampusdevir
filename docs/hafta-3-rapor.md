@@ -58,10 +58,20 @@ Başlangıç güven puanı: **100**.
 | Engel | Çözüm |
 | --- | --- |
 | “Room zorunlu” kılavuz dili | Expo’da **expo-sqlite** = Room karşılığı |
-| Gerçek `.edu.tr` SMTP | Demo OTP stub; domain regex kontrolü yeter |
+| Gerçek `.edu.tr` SMTP | Hafta 3 prototipinde lokal başlatıldı; **Hafta 4 kısıt güncellemesinde (`7071814`, `5789745`, `73fa492`) gerçek Gmail SMTP + Supabase Edge Function OTP doğrulamasına geçirildi** |
 | Çift onay yarışı | Her iki bayrak 1 olunca tek transaction’da completed |
 | Sebepsiz iptal tanımı | reserved iken tek taraflı iptal = −10; available’a dönüş |
 | Ev adresi talepleri (AI) | Formda alan yok; yalnız kampüs noktaları |
+
+## 5.1. Doğrulanabilir Git Commit Kanıtları (Gerçek Depo SHA'ları)
+
+| Commit SHA | Açıklama | Doğrulama Bağlantısı |
+| --- | --- | --- |
+| `5ebbd7f` | Çekirdek MVP (Keşfet, Paylaş, Talep, İki Taraflı Teslim, Güven Puanı, Kamera/Offline Taslak) | [github.com/55Meto55/kampusdevir/commit/5ebbd7f](https://github.com/55Meto55/kampusdevir/commit/5ebbd7f) |
+| `7071814` | Katı `.edu.tr` alan adı doğrulaması ve sabit demo OTP'nin kaldırılması | [github.com/55Meto55/kampusdevir/commit/7071814](https://github.com/55Meto55/kampusdevir/commit/7071814) |
+| `5789745` | Gerçek `.edu.tr` SMTP OTP Edge Function (`kd-email-otp`) ve istemci doğrulama servisi | [github.com/55Meto55/kampusdevir/commit/5789745](https://github.com/55Meto55/kampusdevir/commit/5789745) |
+| `73fa492` | İki aşamalı gerçek `.edu.tr` OTP doğrulama ekranı, geri sayım ve tekrar gönderme akışı | [github.com/55Meto55/kampusdevir/commit/73fa492](https://github.com/55Meto55/kampusdevir/commit/73fa492) |
+| `1f0c6c7` | Profil/teslim noktası düzenleme kısayolu ve kampüs güvenlik rehberi | [github.com/55Meto55/kampusdevir/commit/1f0c6c7](https://github.com/55Meto55/kampusdevir/commit/1f0c6c7) |
 
 ## 6. Gelecek hafta
 

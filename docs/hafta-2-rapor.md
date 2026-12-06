@@ -62,7 +62,16 @@ Ayrıntı: [`docs/mimari-diyagram.md`](mimari-diyagram.md).
 
 Ayrıntı: [`docs/hci-shneiderman.md`](hci-shneiderman.md).
 
-## 6. Kanıt checklist
+## 6. Doğrulanabilir Git Commit Kanıtları (Gerçek Depo SHA'ları)
+
+| Commit SHA | Açıklama | Doğrulama Bağlantısı |
+| --- | --- | --- |
+| `28dab09` | Depo başlangıcı | [github.com/55Meto55/kampusdevir/commit/28dab09](https://github.com/55Meto55/kampusdevir/commit/28dab09) |
+| `a585838` | Mimari seçim, HCI Shneiderman eşlemesi, tasarım sistemi ve wireframe seti | [github.com/55Meto55/kampusdevir/commit/a585838](https://github.com/55Meto55/kampusdevir/commit/a585838) |
+| `35b8780` | Depo URL ve kurulum adımlarının güncellenmesi | [github.com/55Meto55/kampusdevir/commit/35b8780](https://github.com/55Meto55/kampusdevir/commit/35b8780) |
+| `d545bc3` | Figma prototip ekran geçişleri bağlantısı | [github.com/55Meto55/kampusdevir/commit/d545bc3](https://github.com/55Meto55/kampusdevir/commit/d545bc3) |
+
+## 7. Kanıt checklist
 
 - [x] ≥6 ekran akışı listesi
 - [x] Rakip tablosu + tek cümlelik fark
