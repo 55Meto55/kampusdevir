@@ -1,153 +1,58 @@
-import { Redirect, router } from 'expo-router';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { AppText, PrimaryButton, Surface } from '../src/components/ui';
-import { useAppBootstrap } from '../src/hooks/useAppBootstrap';
-import { colors, radii, spacing, touch } from '../src/theme';
+'use client';
 
-const FEATURES = [
-  { title: '.edu.tr doğrulama', body: 'Yalnız kampüs e-postası' },
-  { title: 'Ücretsiz veya takas', body: 'Ev adresi yok; kampüs noktası' },
-  { title: 'Güven puanı', body: 'Teslim +5 · sebepsiz iptal −10' },
-] as const;
+import { View, Text, StyleSheet } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useAuth } from '@/lib/auth';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 
-export default function SplashGate() {
-  const { ready, session, user, needsAuth, needsProfile, error } = useAppBootstrap();
-  const insets = useSafeAreaInsets();
+export default function Index() {
+  const { isAuthenticated, isLoading } = useAuth();
+  useLocalSearchParams();
 
-  if (error) {
-    return (
-      <View style={[styles.center, { paddingTop: insets.top }]}>
-        <AppText variant="title">Başlatma hatası</AppText>
-        <AppText variant="caption" style={{ marginTop: 8, textAlign: 'center' }}>
-          {error}
-        </AppText>
-      </View>
-    );
+  if (!isLoading) {
+    if (isAuthenticated) {
+      router.replace('/(tabs)');
+    } else {
+      router.replace('/auth');
+    }
+    return null;
   }
-
-  if (!ready || !session) {
-    return (
-      <View style={styles.center}>
-        <View style={styles.mark} accessibilityLabel="KampüsDevir">
-          <AppText style={styles.k}>KD</AppText>
-        </View>
-        <AppText variant="display">KampüsDevir</AppText>
-        <ActivityIndicator color={colors.ink} style={{ marginTop: 20 }} />
-      </View>
-    );
-  }
-
-  if (!needsAuth && needsProfile) {
-    return <Redirect href="/onboarding" />;
-  }
-
-  const loggedIn = !needsAuth && !!user;
 
   return (
-    <View
-      style={[
-        styles.screen,
-        { paddingTop: insets.top + spacing.xxl, paddingBottom: insets.bottom + spacing.lg },
-      ]}
-    >
-      <View style={styles.hero}>
-        <View
-          style={styles.mark}
-          accessibilityRole="image"
-          accessibilityLabel="KampüsDevir logo"
-        >
-          <AppText style={styles.k}>KD</AppText>
+    <LinearGradient colors={['#0d47a1', '#1565c0', '#1e88e5']} style={styles.container}>
+      <View style={styles.content}>
+        <View style={styles.logoContainer}>
+          <Ionicons name="school" size={80} color="#fff" />
         </View>
-        <AppText variant="display" style={{ marginTop: spacing.md }}>
-          KampüsDevir
-        </AppText>
-        <AppText variant="caption" style={styles.tagline}>
-          Kampüste ücretsiz paylaşım ve takas,{'\n'}güven puanıyla.
-        </AppText>
-        {user ? (
-          <AppText variant="caption" style={{ marginTop: spacing.sm, color: colors.free }}>
-            {user.universityDomain}
-          </AppText>
-        ) : null}
+        <Text style={styles.title}>KampüsDevir</Text>
+        <Text style={styles.subtitle}>Kampüs içi güvenli paylaşım & takas ağı</Text>
+        <View style={styles.features}>
+          <FeatureItem icon="shield-checkmark" text=".edu.tr doğrulamalı güvenli ağ" />
+          <FeatureItem icon="location" text="Kampüs teslim noktaları" />
+          <FeatureItem icon="swap-horizontal" text="Ücretsiz veya Takas" />
+          <FeatureItem icon="star" text="Güven puanı sistemi" />
+        </View>
       </View>
-
-      <View style={styles.features}>
-        {FEATURES.map((f) => (
-          <Surface key={f.title} style={styles.featureCard}>
-            <AppText variant="bodyStrong" style={{ fontSize: 13 }}>
-              {f.title}
-            </AppText>
-            <AppText variant="caption" style={{ marginTop: 2, color: colors.mutedSoft }}>
-              {f.body}
-            </AppText>
-          </Surface>
-        ))}
-      </View>
-
-      <View style={styles.footer}>
-        <PrimaryButton
-          label={loggedIn ? 'Keşfetmeye başla' : '.edu.tr ile devam et'}
-          accessibilityHint={
-            loggedIn ? 'Kampüs keşfet ekranına gider' : 'Doğrulama ekranına gider'
-          }
-          onPress={() => router.replace(loggedIn ? '/(tabs)' : '/auth')}
-        />
-        <AppText variant="caption" style={styles.hint}>
-          {loggedIn
-            ? 'Teslim noktaları kampüs içinde'
-            : 'Kurumsal .edu.tr e-postanıza 6 haneli doğrulama kodu gönderilir'}
-        </AppText>
-      </View>
-    </View>
+    </LinearGradient>
   );
 }
 
+const FeatureItem = ({ icon, text }: { icon: string; text: string }) => (
+  <View style={styles.featureItem}>
+    <Ionicons name={icon as any} size={20} color="#fff" style={styles.featureIcon} />
+    <Text style={styles.featureText}>{text}</Text>
+  </View>
+);
+
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-    paddingHorizontal: spacing.lg,
-    justifyContent: 'space-between',
-  },
-  center: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-  },
-  hero: { alignItems: 'center' },
-  mark: {
-    width: 80,
-    height: 80,
-    borderWidth: 3,
-    borderColor: colors.ink,
-    backgroundColor: colors.soft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  k: {
-    fontFamily: 'SourceSans3_700Bold',
-    fontSize: 28,
-    color: colors.ink,
-    lineHeight: 32,
-  },
-  tagline: {
-    marginTop: spacing.sm,
-    textAlign: 'center',
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedSoft,
-  },
-  features: { gap: spacing.sm },
-  featureCard: {
-    minHeight: touch.min,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: radii.sm,
-    ...{ shadowOpacity: 0, elevation: 0 },
-  },
-  footer: { gap: spacing.sm },
-  hint: { textAlign: 'center', color: colors.mutedSoft, fontSize: 11 },
+  container: { flex: 1 },
+  content: { flex: 1, paddingHorizontal: 32, justifyContent: 'center', alignItems: 'center' },
+  logoContainer: { marginBottom: 24 },
+  title: { fontSize: 36, fontWeight: '800', color: '#fff', fontFamily: 'SourceSans3_800ExtraBold', letterSpacing: -0.5, marginBottom: 8 },
+  subtitle: { fontSize: 16, color: 'rgba(255,255,255,0.9)', fontFamily: 'SourceSans3_400Regular', textAlign: 'center', marginBottom: 40 },
+  features: { width: '100%', gap: 16 },
+  featureItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
+  featureIcon: { width: 28 },
+  featureText: { fontSize: 15, color: '#fff', fontFamily: 'SourceSans3_500Medium' },
 });

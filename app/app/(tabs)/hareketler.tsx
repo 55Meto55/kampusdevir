@@ -1,233 +1,460 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { AppText, PrimaryButton, SecondaryButton, Surface } from '../../src/components/ui';
-import { REQUEST_STATUS_META, SHARE_TYPE_META } from '../../src/data/categories';
-import { getSession } from '../../src/lib/session';
+'use client';
+
+import { useState, useCallback } from 'react';
 import {
-  acceptRequest,
-  cancelRequest,
-  confirmDelivery,
-  listIncoming,
-  listOutgoing,
-  rejectRequest,
-} from '../../src/repository/requestsRepo';
-import { colors, radii, spacing, touch } from '../../src/theme';
-import type { RequestView } from '../../src/types';
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  Alert,
+  TouchableOpacity,
+  Image,
+  RefreshControl,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useFocusEffect } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useRequests } from '@/hooks/useRequests';
+import { Card, CardSection } from '@/components/Card';
+import { Button } from '@/components/Button';
+import { StatusBadge } from '@/components/Badge';
+import { formatRelativeTime } from '@/lib/utils';
+import { Colors } from '@/constants/Colors';
+import type { Request, Item, User } from '@/types';
 
-type Tab = 'incoming' | 'outgoing';
+type RequestWithRelations = Request & {
+  item: Item & { owner: User };
+  requester: User;
+};
 
-export default function HareketlerScreen() {
-  const [tab, setTab] = useState<Tab>('incoming');
-  const [incoming, setIncoming] = useState<RequestView[]>([]);
-  const [outgoing, setOutgoing] = useState<RequestView[]>([]);
-  const [userId, setUserId] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    const s = await getSession();
-    if (!s.userId) return;
-    setUserId(s.userId);
-    setIncoming(await listIncoming(s.userId));
-    setOutgoing(await listOutgoing(s.userId));
-  }, []);
+export default function ActionsScreen() {
+  const {
+    sentRequests,
+    receivedRequests,
+    loading,
+    refetch,
+    acceptRequest,
+    confirmDelivery,
+    cancelRequest,
+  } = useRequests();
+  const [segment, setSegment] = useState<'gönderdiklerim' | 'gelenler'>('gönderdiklerim');
+  const [refreshing, setRefreshing] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
-      load();
-    }, [load]),
+      void refetch();
+    }, [refetch])
   );
 
-  const data = tab === 'incoming' ? incoming : outgoing;
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  }, [refetch]);
 
-  async function run(action: () => Promise<void>) {
-    try {
-      await action();
-      await load();
-    } catch (e) {
-      Alert.alert('İşlem başarısız', e instanceof Error ? e.message : 'Hata');
+  const requests = segment === 'gönderdiklerim' ? sentRequests : receivedRequests;
+  const isOwner = segment === 'gelenler';
+
+  function handleAction(request: RequestWithRelations, action: 'accept' | 'confirm' | 'cancel') {
+    const itemTitle = request.item?.title || 'bu ilan';
+    const runAction = async (fn: () => Promise<void>) => {
+      try {
+        await fn();
+      } catch (e: any) {
+        Alert.alert('Hata', e?.message || 'İşlem gerçekleştirilemedi');
+      }
+    };
+
+    switch (action) {
+      case 'accept':
+        Alert.alert(
+          'Talebi Onayla',
+          `"${itemTitle}" için gelen talebi onaylamak istiyor musunuz? İlan rezerve durumuna geçecek.`,
+          [
+            { text: 'Vazgeç', style: 'cancel' },
+            { text: 'Onayla', onPress: () => void runAction(() => acceptRequest(request.id)) },
+          ]
+        );
+        break;
+      case 'confirm':
+        Alert.alert(
+          'Teslim Onayı',
+          'Eşya kampüs teslim noktasında elden teslim edildi mi? Her iki taraf onayladığında güven puanınız artar.',
+          [
+            { text: 'Henüz Değil', style: 'cancel' },
+            {
+              text: 'Evet, Teslim Edildi',
+              onPress: () => void runAction(() => confirmDelivery(request.id)),
+            },
+          ]
+        );
+        break;
+      case 'cancel':
+        Alert.alert(
+          'Talebi İptal Et',
+          `Bu ${isOwner ? 'gelen talebi' : 'gönderdiğiniz talebi'} iptal etmek istediğinizden emin misiniz?`,
+          [
+            { text: 'Vazgeç', style: 'cancel' },
+            {
+              text: 'Evet, İptal Et',
+              style: 'destructive',
+              onPress: () => void runAction(() => cancelRequest(request.id, isOwner)),
+            },
+          ]
+        );
+        break;
     }
   }
 
   return (
-    <View style={styles.wrap}>
-      <View style={styles.segment}>
-        <Pressable
-          style={[styles.segBtn, tab === 'incoming' && styles.segOn]}
-          onPress={() => setTab('incoming')}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === 'incoming' }}
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Hareketlerim</Text>
+        <Text style={styles.subtitle}>Gönderdiğiniz talepleri ve ilanlarınıza gelen istekleri yönetin</Text>
+      </View>
+
+      <View style={styles.segmentWrap}>
+        <TouchableOpacity
+          onPress={() => setSegment('gönderdiklerim')}
+          style={[styles.segmentBtn, segment === 'gönderdiklerim' && styles.segmentBtnActive]}
+          activeOpacity={0.85}
         >
-          <AppText
-            variant="bodyStrong"
-            style={{ color: tab === 'incoming' ? colors.white : colors.ink, fontSize: 14 }}
+          <Ionicons
+            name="paper-plane-outline"
+            size={16}
+            color={segment === 'gönderdiklerim' ? '#ffffff' : '#475569'}
+          />
+          <Text
+            style={[styles.segmentLabel, segment === 'gönderdiklerim' && styles.segmentLabelActive]}
           >
-            Gelen ({incoming.length})
-          </AppText>
-        </Pressable>
-        <Pressable
-          style={[styles.segBtn, tab === 'outgoing' && styles.segOn]}
-          onPress={() => setTab('outgoing')}
-          accessibilityRole="tab"
-          accessibilityState={{ selected: tab === 'outgoing' }}
+            Gönderdiklerim ({sentRequests.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setSegment('gelenler')}
+          style={[styles.segmentBtn, segment === 'gelenler' && styles.segmentBtnActive]}
+          activeOpacity={0.85}
         >
-          <AppText
-            variant="bodyStrong"
-            style={{ color: tab === 'outgoing' ? colors.white : colors.ink, fontSize: 14 }}
-          >
-            Giden ({outgoing.length})
-          </AppText>
-        </Pressable>
+          <Ionicons
+            name="mail-unread-outline"
+            size={16}
+            color={segment === 'gelenler' ? '#ffffff' : '#475569'}
+          />
+          <Text style={[styles.segmentLabel, segment === 'gelenler' && styles.segmentLabelActive]}>
+            Gelen İstekler ({receivedRequests.length})
+          </Text>
+        </TouchableOpacity>
       </View>
 
       <FlatList
-        data={data}
-        keyExtractor={(i) => i.id}
-        contentContainerStyle={{ padding: spacing.md, paddingBottom: 40 }}
-        ListEmptyComponent={
-          <AppText variant="caption" style={styles.empty}>
-            {tab === 'incoming'
-              ? 'Henüz gelen talep yok.'
-              : 'Henüz gönderdiğin talep yok.'}
-          </AppText>
-        }
+        data={requests}
+        keyExtractor={item => item.id.toString()}
         renderItem={({ item }) => (
-          <Surface style={styles.card}>
-            <AppText variant="headline">{item.itemTitle}</AppText>
-            <AppText variant="caption" style={{ marginTop: 4 }}>
-              {tab === 'incoming' ? 'Talep eden' : 'Sahip'}: {item.counterpartName}
-            </AppText>
-            <AppText variant="caption" style={{ color: colors.mutedSoft }}>
-              {SHARE_TYPE_META[item.shareType].label} · {item.pickupPoint} ·{' '}
-              {REQUEST_STATUS_META[item.status].label}
-            </AppText>
-            {!!item.message && (
-              <AppText variant="caption" style={{ marginTop: 6 }}>
-                “{item.message}”
-              </AppText>
-            )}
-
-            <View style={styles.actions}>
-              {tab === 'incoming' && item.status === 'pending' && userId ? (
-                <>
-                  <View style={{ flex: 1 }}>
-                    <PrimaryButton
-                      label="Onayla"
-                      tone="free"
-                      onPress={() => run(() => acceptRequest(item.id, userId))}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <SecondaryButton
-                      label="Reddet"
-                      onPress={() => run(() => rejectRequest(item.id, userId))}
-                    />
-                  </View>
-                </>
-              ) : null}
-
-              {tab === 'incoming' && item.status === 'accepted' && userId ? (
-                <>
-                  {!item.ownerConfirmed ? (
-                    <View style={{ flex: 1 }}>
-                      <PrimaryButton
-                        label="Teslim edildi"
-                        tone="free"
-                        onPress={() =>
-                          run(() => confirmDelivery(item.id, 'owner', userId))
-                        }
-                      />
-                    </View>
-                  ) : (
-                    <AppText variant="caption" style={{ color: colors.free }}>
-                      Senin onayın alındı — karşı taraf bekleniyor.
-                    </AppText>
-                  )}
-                  <View style={{ flex: 1 }}>
-                    <SecondaryButton
-                      label="İptal (−10)"
-                      onPress={() =>
-                        run(() => cancelRequest(item.id, userId, { penalize: true }))
-                      }
-                    />
-                  </View>
-                </>
-              ) : null}
-
-              {tab === 'outgoing' && item.status === 'pending' && userId ? (
-                <View style={{ flex: 1 }}>
-                  <SecondaryButton
-                    label="İptal"
-                    onPress={() =>
-                      run(() => cancelRequest(item.id, userId, { penalize: false }))
-                    }
-                  />
-                </View>
-              ) : null}
-
-              {tab === 'outgoing' && item.status === 'accepted' && userId ? (
-                <>
-                  {!item.requesterConfirmed ? (
-                    <View style={{ flex: 1 }}>
-                      <PrimaryButton
-                        label="Teslim alındı"
-                        tone="free"
-                        onPress={() =>
-                          run(() => confirmDelivery(item.id, 'requester', userId))
-                        }
-                      />
-                    </View>
-                  ) : (
-                    <AppText variant="caption" style={{ color: colors.free }}>
-                      Senin onayın alındı — sahip bekleniyor.
-                    </AppText>
-                  )}
-                  <View style={{ flex: 1 }}>
-                    <SecondaryButton
-                      label="İptal (−10)"
-                      onPress={() =>
-                        run(() => cancelRequest(item.id, userId, { penalize: true }))
-                      }
-                    />
-                  </View>
-                </>
-              ) : null}
-            </View>
-          </Surface>
+          <RequestCard
+            request={item as RequestWithRelations}
+            isOwner={isOwner}
+            onAction={handleAction}
+          />
         )}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[Colors.primary]} />
+        }
+        ListEmptyComponent={
+          !loading ? (
+            <View style={styles.emptyState}>
+              <View style={styles.emptyIconCircle}>
+                <Ionicons
+                  name={segment === 'gönderdiklerim' ? 'paper-plane-outline' : 'file-tray-full-outline'}
+                  size={38}
+                  color={Colors.primary}
+                />
+              </View>
+              <Text style={styles.emptyTitle}>
+                {segment === 'gönderdiklerim'
+                  ? 'Henüz bir ilana talep göndermediniz'
+                  : 'İlanlarınıza gelen bekleyen istek yok'}
+              </Text>
+              <Text style={styles.emptyText}>
+                {segment === 'gönderdiklerim'
+                  ? 'Keşfet vitrinindeki ücretsiz veya takaslık eşyalara tek dokunuşla talep gönderebilirsiniz.'
+                  : 'Paylaştığınız ilanlara kampüs arkadaşları talep gönderdiğinde burada listelenir.'}
+              </Text>
+              {segment === 'gönderdiklerim' && (
+                <Button
+                  variant="primary"
+                  size="md"
+                  onPress={() => router.push('/(tabs)')}
+                  style={{ marginTop: 8 }}
+                >
+                  İlanları Keşfet
+                </Button>
+              )}
+            </View>
+          ) : null
+        }
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
+interface RequestCardProps {
+  request: RequestWithRelations;
+  isOwner: boolean;
+  onAction: (request: RequestWithRelations, action: 'accept' | 'confirm' | 'cancel') => void;
+}
+
+const RequestCard = ({ request, isOwner, onAction }: RequestCardProps) => {
+  const { item, requester, status } = request;
+  const otherUser = isOwner ? requester : item.owner;
+  const canAccept = status === 'pending' && isOwner;
+  const canConfirm =
+    status === 'accepted' && !request.owner_confirmed && !request.requester_confirmed;
+  const canConfirmRequester =
+    status === 'accepted' &&
+    request.owner_confirmed &&
+    !request.requester_confirmed &&
+    !isOwner;
+  const canConfirmOwner =
+    status === 'accepted' &&
+    request.requester_confirmed &&
+    !request.owner_confirmed &&
+    isOwner;
+  const canCancel = ['pending', 'accepted'].includes(status);
+
+  const getItemStatus = (): 'available' | 'reserved' | 'completed' => {
+    if (item.status === 'available') return 'available';
+    if (item.status === 'reserved') return 'reserved';
+    return 'completed';
+  };
+
+  return (
+    <Card style={styles.card} onPress={() => router.push(`/item/${item.id}`)}>
+      <CardSection>
+        <View style={styles.cardHeader}>
+          {item.image_uri ? (
+            <Image source={{ uri: item.image_uri }} style={styles.itemThumb} resizeMode="cover" />
+          ) : (
+            <View style={styles.itemThumbPlaceholder}>
+              <Ionicons name="cube-outline" size={24} color={Colors.primary} />
+            </View>
+          )}
+          <View style={styles.itemDetails}>
+            <Text style={styles.itemTitle} numberOfLines={1}>
+              {item.title}
+            </Text>
+            <View style={styles.itemMeta}>
+              <StatusBadge status={getItemStatus()} />
+              <View style={styles.pickupInline}>
+                <Ionicons name="location-outline" size={13} color="#64748b" />
+                <Text style={styles.pickupText}>{item.pickup_point}</Text>
+              </View>
+            </View>
+            <Text style={styles.timeText}>{formatRelativeTime(request.created_at)}</Text>
+          </View>
+        </View>
+      </CardSection>
+
+      <CardSection divider>
+        <View style={styles.otherUser}>
+          <Ionicons name="person-circle-outline" size={20} color={Colors.primary} />
+          <Text style={styles.otherUserLabel}>{isOwner ? 'Talep Eden:' : 'İlan Sahibi:'}</Text>
+          <Text style={styles.otherUserName}>{otherUser?.display_name || 'Öğrenci'}</Text>
+          <View style={styles.trustTag}>
+            <Ionicons name="shield-checkmark" size={12} color="#2e7d32" />
+            <Text style={styles.trustText}>{otherUser?.trust_score ?? 100}</Text>
+          </View>
+        </View>
+      </CardSection>
+
+      <CardSection divider>
+        <View style={styles.actions}>
+          {canAccept && (
+            <Button variant="primary" size="sm" onPress={() => onAction(request, 'accept')}>
+              Talebi Onayla
+            </Button>
+          )}
+          {(canConfirm || canConfirmRequester || canConfirmOwner) && (
+            <Button variant="primary" size="sm" onPress={() => onAction(request, 'confirm')}>
+              Teslimi Onayla
+            </Button>
+          )}
+          {canCancel && (
+            <Button variant="outline" size="sm" onPress={() => onAction(request, 'cancel')}>
+              İptal Et
+            </Button>
+          )}
+          {status === 'completed' && (
+            <View style={styles.completedChip}>
+              <Ionicons name="checkmark-circle" size={16} color="#2e7d32" />
+              <Text style={styles.completedText}>Teslim Tamamlandı</Text>
+            </View>
+          )}
+          {status === 'cancelled' && (
+            <View style={styles.cancelledChip}>
+              <Ionicons name="close-circle" size={16} color="#64748b" />
+              <Text style={styles.cancelledText}>İptal Edildi</Text>
+            </View>
+          )}
+        </View>
+      </CardSection>
+    </Card>
+  );
+};
+
 const styles = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: colors.canvas },
-  segment: {
-    flexDirection: 'row',
-    marginHorizontal: spacing.md,
-    marginTop: spacing.sm,
-    gap: 8,
+  container: { flex: 1, backgroundColor: '#f4f7fb' },
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    gap: 3,
   },
-  segBtn: {
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#0f172a',
+    fontFamily: 'SourceSans3_700Bold',
+  },
+  subtitle: {
+    fontSize: 13,
+    color: '#64748b',
+    fontFamily: 'SourceSans3_400Regular',
+  },
+  segmentWrap: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    padding: 4,
+    backgroundColor: '#e2e8f0',
+    borderRadius: 14,
+    gap: 6,
+  },
+  segmentBtn: {
     flex: 1,
-    minHeight: touch.min,
-    borderRadius: radii.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 11,
+  },
+  segmentBtnActive: {
+    backgroundColor: Colors.primary,
+    elevation: 2,
+  },
+  segmentLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#475569',
+    fontFamily: 'SourceSans3_600SemiBold',
+  },
+  segmentLabelActive: {
+    color: '#ffffff',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingTop: 6,
+    paddingBottom: 36,
+    gap: 12,
+  },
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 60,
+    gap: 10,
+  },
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#e0edff',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#1e293b',
+    fontFamily: 'SourceSans3_700Bold',
+    textAlign: 'center',
+  },
+  emptyText: {
+    fontSize: 14,
+    color: '#64748b',
+    fontFamily: 'SourceSans3_400Regular',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  card: {
+    padding: 0,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.white,
+    borderColor: '#e6edf5',
+  },
+  cardHeader: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  itemThumb: { width: 64, height: 64, borderRadius: 12, backgroundColor: '#e2e8f0' },
+  itemThumbPlaceholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: '#e0edff',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  segOn: {
-    backgroundColor: colors.ink,
-    borderColor: colors.ink,
+  itemDetails: { flex: 1, gap: 5 },
+  itemTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#0f172a',
+    fontFamily: 'SourceSans3_600SemiBold',
   },
-  empty: { textAlign: 'center', marginTop: 40 },
-  card: { marginBottom: spacing.sm },
-  actions: {
+  itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
+  pickupInline: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  pickupText: { fontSize: 12, color: '#64748b', fontFamily: 'SourceSans3_400Regular' },
+  timeText: { fontSize: 11, color: '#94a3b8', fontFamily: 'SourceSans3_400Regular' },
+  otherUser: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  otherUserLabel: { fontSize: 13, color: '#64748b', fontFamily: 'SourceSans3_400Regular' },
+  otherUserName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1e293b',
+    fontFamily: 'SourceSans3_600SemiBold',
+    flex: 1,
+  },
+  trustTag: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: spacing.sm,
     alignItems: 'center',
+    gap: 3,
+    backgroundColor: '#e8f5e9',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
   },
+  trustText: { fontSize: 12, fontWeight: '700', color: '#2e7d32' },
+  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  completedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#e8f5e9',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  completedText: { fontSize: 13, fontWeight: '700', color: '#2e7d32' },
+  cancelledChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  cancelledText: { fontSize: 13, fontWeight: '600', color: '#64748b' },
 });

@@ -1,377 +1,698 @@
-import * as ImagePicker from 'expo-image-picker';
-import * as Network from 'expo-network';
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+'use client';
+
+import { useState, useEffect } from 'react';
 import {
-  Alert,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
   View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  KeyboardAvoidingView,
+  Platform,
+  Alert,
+  TouchableOpacity,
+  Image,
 } from 'react-native';
-import { AppText, Field, PrimaryButton, SecondaryButton } from '../../src/components/ui';
-import { CATEGORY_META } from '../../src/data/categories';
-import { PICKUP_POINTS } from '../../src/data/pickupPoints';
-import { persistPhoto } from '../../src/lib/photos';
-import { getSession } from '../../src/lib/session';
-import { createItem, saveDraft } from '../../src/repository/itemsRepo';
-import { getUserById } from '../../src/repository/usersRepo';
-import { colors, radii, spacing, touch } from '../../src/theme';
-import type { ItemCategory, ShareType } from '../../src/types';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
+import { useAuth } from '@/lib/auth';
+import { useDrafts } from '@/hooks/useDrafts';
+import { cloudItemsRepo } from '@/lib/cloudRepo';
+import { draftsRepo } from '@/lib/db';
+import { Input } from '@/components/Input';
+import { Button } from '@/components/Button';
+import { Card, CardSection } from '@/components/Card';
+import { SHARE_TYPES, PICKUP_POINTS, type ShareType, type PickupPoint } from '@/constants';
+import { Colors } from '@/constants/Colors';
 
-const CATEGORIES = Object.keys(CATEGORY_META) as ItemCategory[];
+export default function ShareScreen() {
+  const { user } = useAuth();
+  const { createDraft, updateDraft, drafts, isConnected } = useDrafts();
 
-export default function PaylasScreen() {
-  const [shareType, setShareType] = useState<ShareType>('free');
-  const [category, setCategory] = useState<ItemCategory>('book_notes');
+  const defaultPickup: PickupPoint =
+    user?.preferred_pickup && (PICKUP_POINTS as readonly string[]).includes(user.preferred_pickup)
+      ? (user.preferred_pickup as PickupPoint)
+      : PICKUP_POINTS[0];
+
   const [title, setTitle] = useState('');
-  const [courseTag, setCourseTag] = useState('');
-  const [conditionNote, setConditionNote] = useState('');
-  const [swapNote, setSwapNote] = useState('');
-  const [pickup, setPickup] = useState<string>(PICKUP_POINTS[0]);
-  const [photoUri, setPhotoUri] = useState<string | null>(null);
-  const [offline, setOffline] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [description, setDescription] = useState('');
+  const [shareType, setShareType] = useState<ShareType>('free');
+  const [pickupPoint, setPickupPoint] = useState<PickupPoint>(defaultPickup);
+  const [imageUri, setImageUri] = useState<string | undefined>(undefined);
+  const [submitting, setSubmitting] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftId, setDraftId] = useState<number | null>(null);
 
   useEffect(() => {
-    (async () => {
-      const s = await getSession();
-      if (!s.userId) return;
-      const u = await getUserById(s.userId);
-      if (u?.defaultPickupPoint) setPickup(u.defaultPickupPoint);
-      try {
-        const state = await Network.getNetworkStateAsync();
-        setOffline(!(state.isConnected && state.isInternetReachable !== false));
-      } catch {
-        setOffline(false);
+    if (!draftId && user?.preferred_pickup) {
+      if ((PICKUP_POINTS as readonly string[]).includes(user.preferred_pickup)) {
+        setPickupPoint(user.preferred_pickup as PickupPoint);
       }
-    })();
-  }, []);
-
-  async function pickFromGallery() {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('İzin', 'Galeri izni gerekli.');
-      return;
     }
+  }, [user?.preferred_pickup, draftId]);
+
+  // Auto-save draft
+  useEffect(() => {
+    const timeout = setTimeout(async () => {
+      if (title.trim() || description.trim() || imageUri) {
+        try {
+          if (draftId) {
+            await updateDraft(draftId, {
+              title,
+              description,
+              share_type: shareType,
+              pickup_point: pickupPoint,
+              image_uri: imageUri,
+            });
+          } else if (user) {
+            const id = await createDraft({
+              title,
+              description,
+              share_type: shareType,
+              pickup_point: pickupPoint,
+              image_uri: imageUri,
+            });
+            setDraftId(id);
+          }
+        } catch (e) {
+          console.error('Auto-save failed:', e);
+        }
+      }
+    }, 1200);
+    return () => clearTimeout(timeout);
+  }, [title, description, shareType, pickupPoint, imageUri, draftId, user, createDraft, updateDraft]);
+
+  // Load existing draft if any
+  useEffect(() => {
+    if (drafts.length > 0 && !draftId) {
+      const latest = drafts[0];
+      setTitle(latest.title);
+      setDescription(latest.description);
+      setShareType(latest.share_type);
+      setPickupPoint(latest.pickup_point);
+      setImageUri(latest.image_uri);
+      setDraftId(latest.id);
+    }
+  }, [drafts, draftId]);
+
+  const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      quality: 0.7,
       mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.82,
     });
-    if (!result.canceled && result.assets[0]?.uri) {
-      setPhotoUri(await persistPhoto(result.assets[0].uri));
+    if (!result.canceled && result.assets[0]) {
+      setImageUri(result.assets[0].uri);
     }
-  }
+  };
 
-  async function pickFromCamera() {
+  const takePhoto = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('İzin', 'Kamera izni gerekli.');
+      Alert.alert('İzin Gerekli', 'Fotoğraf çekebilmek için kamera izni vermeniz gerekiyor.');
       return;
     }
-    const result = await ImagePicker.launchCameraAsync({ quality: 0.7 });
-    if (!result.canceled && result.assets[0]?.uri) {
-      setPhotoUri(await persistPhoto(result.assets[0].uri));
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [4, 3],
+      quality: 0.82,
+    });
+    if (!result.canceled && result.assets[0]) {
+      setImageUri(result.assets[0].uri);
     }
-  }
+  };
 
-  function resetForm() {
-    setTitle('');
-    setCourseTag('');
-    setConditionNote('');
-    setSwapNote('');
-    setPhotoUri(null);
-    setShareType('free');
-  }
+  const removeImage = () => {
+    setImageUri(undefined);
+  };
 
-  async function onPublish() {
+  const handleSubmit = async () => {
     if (!title.trim()) {
-      Alert.alert('Eksik', 'Başlık zorunlu.');
+      Alert.alert('Eksik Bilgi', 'Lütfen ilan için bir başlık girin.');
       return;
     }
-    if (shareType === 'swap' && !swapNote.trim()) {
-      Alert.alert('Takas notu', 'Ne karşılığında istediğini yaz.');
+    if (!description.trim()) {
+      Alert.alert('Eksik Bilgi', 'Lütfen eşyanın durumunu anlatan kısa bir açıklama yazın.');
       return;
     }
-    setBusy(true);
+    if (!user) {
+      Alert.alert('Hata', 'Oturum bulunamadı.');
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      const s = await getSession();
-      if (!s.userId) {
-        router.replace('/auth');
-        return;
-      }
-      const user = await getUserById(s.userId);
-      if (!user) {
-        router.replace('/auth');
-        return;
-      }
-
-      let isOffline = offline;
-      try {
-        const state = await Network.getNetworkStateAsync();
-        isOffline = !(state.isConnected && state.isInternetReachable !== false);
-        setOffline(isOffline);
-      } catch {
-        /* demo: ağ API yoksa online say */
-      }
-
-      if (isOffline) {
-        await saveDraft({
-          shareType,
-          category,
-          title,
-          courseTag: courseTag || null,
-          conditionNote: conditionNote || null,
-          swapNote: swapNote || null,
-          pickupPoint: pickup,
-          photoLocalUri: photoUri,
-          pendingPublish: 1,
-        });
-        resetForm();
+      if (!isConnected) {
+        if (draftId) {
+          await updateDraft(draftId, {
+            title: title.trim(),
+            description: description.trim(),
+            share_type: shareType,
+            pickup_point: pickupPoint,
+            image_uri: imageUri,
+            pending_publish: true,
+          });
+        } else {
+          await draftsRepo.create({
+            user_id: user.id,
+            title: title.trim(),
+            description: description.trim(),
+            share_type: shareType,
+            pickup_point: pickupPoint,
+            image_uri: imageUri,
+            pending_publish: true,
+          });
+        }
+        setDraftId(null);
         Alert.alert(
-          'Taslak kaydedildi',
-          'Çevrimdışısın. Bağlantı gelince Keşfet veya Profil açıldığında yayınlanır.',
+          'Çevrimdışı Taslak Kaydedildi',
+          'İnternet bağlantısı geldiğinde ilanınız otomatik olarak yayınlanacak.',
+          [{ text: 'Tamam', onPress: () => router.replace('/(tabs)') }]
         );
-        return;
+      } else {
+        await cloudItemsRepo.create({
+          owner_id: user.id,
+          title: title.trim(),
+          description: description.trim(),
+          share_type: shareType,
+          status: 'available',
+          pickup_point: pickupPoint,
+          image_uri: imageUri,
+        });
+        if (draftId) {
+          draftsRepo.delete(draftId);
+          setDraftId(null);
+        }
+        Alert.alert('Tebrikler! 🎉', 'İlanınız kampüs vitrininde yayınlandı.', [
+          { text: 'Keşfet’e Dön', onPress: () => router.replace('/(tabs)') },
+        ]);
       }
 
-      const item = await createItem({
-        ownerId: user.id,
-        universityDomain: user.universityDomain,
-        title,
-        category,
-        courseTag: courseTag || null,
-        shareType,
-        swapNote: swapNote || null,
-        conditionNote: conditionNote || null,
-        pickupPoint: pickup,
-        imageUrl: photoUri,
-      });
-      resetForm();
-      Alert.alert('Paylaşıldı', 'İlanın Keşfet’e düştü.', [
-        { text: 'Detaya git', onPress: () => router.push(`/item/${item.id}`) },
-        { text: 'Tamam' },
-      ]);
-    } catch (e) {
-      Alert.alert('Hata', e instanceof Error ? e.message : 'Kaydedilemedi');
+      setTitle('');
+      setDescription('');
+      setShareType('free');
+      setPickupPoint(defaultPickup);
+      setImageUri(undefined);
+    } catch (e: any) {
+      Alert.alert('Hata', e?.message || 'İlan yayınlanamadı');
+      console.error(e);
     } finally {
-      setBusy(false);
+      setSubmitting(false);
     }
-  }
+  };
+
+  const handleSaveDraft = async () => {
+    if (!user) return;
+    if (!title.trim() && !description.trim()) {
+      Alert.alert('Bilgi', 'Taslak kaydetmek için en azından bir başlık veya açıklama girin.');
+      return;
+    }
+    setSavingDraft(true);
+    try {
+      if (draftId) {
+        await updateDraft(draftId, {
+          title,
+          description,
+          share_type: shareType,
+          pickup_point: pickupPoint,
+          image_uri: imageUri,
+          pending_publish: false,
+        });
+      } else {
+        const id = await createDraft({
+          title,
+          description,
+          share_type: shareType,
+          pickup_point: pickupPoint,
+          image_uri: imageUri,
+        });
+        setDraftId(id);
+      }
+      Alert.alert('Taslak Kaydedildi', 'İlan taslağınıza Profil sayfasından istediğiniz zaman ulaşabilirsiniz.');
+    } catch {
+      Alert.alert('Hata', 'Taslak kaydedilemedi.');
+    } finally {
+      setSavingDraft(false);
+    }
+  };
+
+  const handleClearForm = () => {
+    if (draftId) {
+      draftsRepo.delete(draftId);
+      setDraftId(null);
+    }
+    setTitle('');
+    setDescription('');
+    setShareType('free');
+    setPickupPoint(defaultPickup);
+    setImageUri(undefined);
+  };
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.wrap}
-      keyboardShouldPersistTaps="handled"
-      style={{ backgroundColor: colors.canvas }}
-    >
-      <AppText variant="caption" style={styles.hintTop}>
-        Ev adresi yok. Teslim yalnızca kampüs noktasında. Kişisel kısıt: kamera + offline taslak.
-      </AppText>
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.container}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* Top Hero Header */}
+          <LinearGradient
+            colors={['#0d47a1', '#1565c0', '#1e88e5']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.heroBanner}
+          >
+            <View style={styles.heroIconWrap}>
+              <Ionicons name="sparkles" size={24} color="#ffffff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.heroTitle}>Yeni İlan Paylaş</Text>
+              <Text style={styles.heroSubtitle}>
+                Kullanmadığın ders kitabı, not veya ekipmanları kampüs arkadaşlarınla paylaş
+              </Text>
+            </View>
+            {(title.length > 0 || description.length > 0 || imageUri) && (
+              <TouchableOpacity onPress={handleClearForm} style={styles.clearBtn}>
+                <Ionicons name="refresh" size={18} color="#ffffff" />
+              </TouchableOpacity>
+            )}
+          </LinearGradient>
 
-      {offline ? (
-        <View style={styles.offlineBanner} accessibilityRole="alert">
-          <AppText variant="bodyStrong" style={{ color: colors.swap, fontSize: 13 }}>
-            Çevrimdışı — Yayınla taslak olarak kaydedilir
-          </AppText>
-        </View>
-      ) : null}
+          {/* Photo Picker Card */}
+          <Card style={styles.sectionCard}>
+            <CardSection>
+              <View style={styles.labelRow}>
+                <Text style={styles.sectionLabel}>İlan Fotoğrafı</Text>
+                <Text style={styles.optionalTag}>İsteğe Bağlı</Text>
+              </View>
 
-      <AppText variant="label" style={styles.label}>
-        Paylaşım türü
-      </AppText>
-      <View style={styles.row}>
-        {(['free', 'swap'] as ShareType[]).map((t) => {
-          const active = shareType === t;
-          const c = t === 'free' ? colors.free : colors.swap;
-          return (
-            <Pressable
-              key={t}
-              onPress={() => setShareType(t)}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              style={[styles.typeBtn, active && { backgroundColor: c, borderColor: c }]}
+              {imageUri ? (
+                <View style={styles.imagePreview}>
+                  <Image source={{ uri: imageUri }} style={styles.image} resizeMode="cover" />
+                  <View style={styles.imageOverlayBar}>
+                    <TouchableOpacity onPress={pickImage} style={styles.changePhotoBtn}>
+                      <Ionicons name="images-outline" size={16} color="#ffffff" />
+                      <Text style={styles.changePhotoText}>Değiştir</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity onPress={removeImage} style={styles.removeImageBtn}>
+                      <Ionicons name="trash-outline" size={16} color="#ffffff" />
+                      <Text style={styles.changePhotoText}>Kaldır</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ) : (
+                <View style={styles.photoOptionsRow}>
+                  <TouchableOpacity
+                    onPress={takePhoto}
+                    style={styles.photoOptionTile}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.photoOptionIcon}>
+                      <Ionicons name="camera-outline" size={26} color={Colors.primary} />
+                    </View>
+                    <Text style={styles.photoOptionTitle}>Fotoğraf Çek</Text>
+                    <Text style={styles.photoOptionSub}>Kamerayı Aç</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={pickImage}
+                    style={styles.photoOptionTile}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.photoOptionIcon}>
+                      <Ionicons name="images-outline" size={26} color={Colors.primary} />
+                    </View>
+                    <Text style={styles.photoOptionTitle}>Galeriden Seç</Text>
+                    <Text style={styles.photoOptionSub}>Albümden Yükle</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </CardSection>
+          </Card>
+
+          {/* Details Card */}
+          <Card style={styles.sectionCard}>
+            <CardSection>
+              <Input
+                label="İlan Başlığı *"
+                placeholder="Örn: Thomas Calculus 1-2 Ders Kitabı"
+                value={title}
+                onChangeText={setTitle}
+                autoCapitalize="sentences"
+                leftIcon="pricetag-outline"
+              />
+            </CardSection>
+
+            <CardSection divider>
+              <Input
+                label="Detaylı Açıklama *"
+                placeholder="Eşyanın temizlik durumu, baskı yılı veya takasta ne aradığınızı yazın..."
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                numberOfLines={4}
+                leftIcon="document-text-outline"
+              />
+            </CardSection>
+
+            <CardSection divider>
+              <Text style={styles.sectionLabel}>Paylaşım Türü *</Text>
+              <View style={styles.shareTypeButtons}>
+                {SHARE_TYPES.map(type => {
+                  const active = shareType === type;
+                  return (
+                    <TouchableOpacity
+                      key={type}
+                      onPress={() => setShareType(type)}
+                      style={[styles.shareTypeCard, active && styles.shareTypeCardActive]}
+                      activeOpacity={0.88}
+                    >
+                      <View
+                        style={[
+                          styles.shareTypeIconCircle,
+                          active && styles.shareTypeIconCircleActive,
+                        ]}
+                      >
+                        <Ionicons
+                          name={type === 'free' ? 'gift-outline' : 'swap-horizontal-outline'}
+                          size={20}
+                          color={active ? '#ffffff' : Colors.primary}
+                        />
+                      </View>
+                      <Text style={[styles.shareTypeLabel, active && styles.shareTypeLabelActive]}>
+                        {type === 'free' ? 'Ücretsiz Hibe' : 'Takaslık'}
+                      </Text>
+                      <Text style={[styles.shareTypeHint, active && styles.shareTypeHintActive]}>
+                        {type === 'free' ? 'Karşılıksız devret' : 'Başka eşyayla değiştir'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </CardSection>
+
+            <CardSection divider>
+              <Text style={styles.sectionLabel}>Kampüs Teslim Noktası *</Text>
+              <View style={styles.pickupGrid}>
+                {PICKUP_POINTS.map(point => {
+                  const selected = pickupPoint === point;
+                  return (
+                    <TouchableOpacity
+                      key={point}
+                      onPress={() => setPickupPoint(point)}
+                      style={[styles.pickupChip, selected && styles.pickupChipActive]}
+                      activeOpacity={0.85}
+                    >
+                      <Ionicons
+                        name={selected ? 'location' : 'location-outline'}
+                        size={16}
+                        color={selected ? '#ffffff' : Colors.primary}
+                      />
+                      <Text style={[styles.pickupLabel, selected && styles.pickupLabelActive]}>
+                        {point}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </CardSection>
+          </Card>
+
+          {!isConnected && (
+            <View style={styles.offlineBanner}>
+              <Ionicons name="cloud-offline-outline" size={20} color={Colors.warning} />
+              <Text style={styles.offlineText}>
+                Çevrimdışı moddasınız. İlanınız taslak olarak kaydedilir ve internet geldiğinde yayınlanır.
+              </Text>
+            </View>
+          )}
+
+          {/* Bottom Action Buttons (Fixed Layout - Full Clear Labels) */}
+          <View style={styles.actionsContainer}>
+            <Button
+              variant="primary"
+              size="lg"
+              fullWidth
+              loading={submitting}
+              onPress={handleSubmit}
+              leftIcon={<Ionicons name="paper-plane" size={18} color="#ffffff" />}
             >
-              <AppText
-                variant="bodyStrong"
-                style={{ color: active ? colors.white : colors.ink }}
-              >
-                {t === 'free' ? 'Ücretsiz' : 'Takas'}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
+              {submitting ? 'Yayınlanıyor...' : 'İlanı Hemen Yayınla'}
+            </Button>
 
-      <AppText variant="label" style={styles.label}>
-        Kategori
-      </AppText>
-      <View style={styles.wrapChips}>
-        {CATEGORIES.map((cat) => {
-          const active = category === cat;
-          return (
-            <Pressable
-              key={cat}
-              onPress={() => setCategory(cat)}
-              style={[styles.catChip, active && styles.catChipOn]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+            <Button
+              variant="secondary"
+              size="md"
+              fullWidth
+              loading={savingDraft}
+              onPress={handleSaveDraft}
+              leftIcon={<Ionicons name="bookmark-outline" size={18} color={Colors.primary} />}
             >
-              <AppText
-                variant="bodyStrong"
-                style={{
-                  fontSize: 13,
-                  color: active ? colors.white : colors.ink,
-                }}
-              >
-                {CATEGORY_META[cat].emoji} {CATEGORY_META[cat].label}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <Field
-        label="Başlık"
-        value={title}
-        onChangeText={setTitle}
-        placeholder="Örn. Diferansiyel denklem notları"
-      />
-      <Field
-        label="Ders kodu (opsiyonel)"
-        value={courseTag}
-        onChangeText={setCourseTag}
-        placeholder="Örn. MAT 201"
-        autoCapitalize="characters"
-      />
-      <Field
-        label="Durum / not"
-        value={conditionNote}
-        onChangeText={setConditionNote}
-        placeholder="Kısa açıklama"
-        multiline
-        style={{ minHeight: 80, textAlignVertical: 'top' }}
-      />
-      {shareType === 'swap' ? (
-        <Field
-          label="Takas notu"
-          value={swapNote}
-          onChangeText={setSwapNote}
-          placeholder="Ne karşılığında?"
-          multiline
-          style={{ minHeight: 70, textAlignVertical: 'top' }}
-        />
-      ) : null}
-
-      <AppText variant="label" style={styles.label}>
-        Fotoğraf (opsiyonel)
-      </AppText>
-      <View style={styles.row}>
-        <View style={{ flex: 1 }}>
-          <SecondaryButton label="Kamera" onPress={pickFromCamera} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <SecondaryButton label="Galeri" onPress={pickFromGallery} />
-        </View>
-      </View>
-      {photoUri ? (
-        <Image source={{ uri: photoUri }} style={styles.preview} accessibilityLabel="Seçilen fotoğraf" />
-      ) : null}
-
-      <AppText variant="label" style={styles.label}>
-        Teslim noktası
-      </AppText>
-      <View style={styles.points}>
-        {PICKUP_POINTS.map((p) => {
-          const active = pickup === p;
-          return (
-            <Pressable
-              key={p}
-              onPress={() => setPickup(p)}
-              style={[styles.point, active && styles.pointOn]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-            >
-              <AppText
-                variant="bodyStrong"
-                style={{ fontSize: 13, color: active ? colors.white : colors.ink }}
-              >
-                {p}
-              </AppText>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      <View style={{ marginTop: spacing.lg }}>
-        <PrimaryButton
-          label={busy ? 'Kaydediliyor…' : offline ? 'Taslak olarak kaydet' : 'Paylaş'}
-          onPress={onPublish}
-          disabled={busy}
-          tone={shareType === 'free' ? 'free' : 'swap'}
-        />
-      </View>
-    </ScrollView>
+              Taslak Olarak Kaydet
+            </Button>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { padding: spacing.lg, backgroundColor: colors.canvas, paddingBottom: 48 },
-  hintTop: { color: colors.mutedSoft, marginBottom: spacing.sm },
-  offlineBanner: {
-    backgroundColor: colors.swapBg,
-    borderRadius: radii.md,
-    padding: 12,
-    marginBottom: spacing.sm,
-    borderWidth: 1,
-    borderColor: colors.swap,
+  safeArea: { flex: 1, backgroundColor: '#f4f7fb' },
+  container: { flex: 1 },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 36,
+    gap: 14,
   },
-  label: { marginBottom: 6, marginTop: 10, color: colors.muted },
-  row: { flexDirection: 'row', gap: 10, marginBottom: 8 },
-  typeBtn: {
-    flex: 1,
-    minHeight: touch.min,
-    borderWidth: 1.5,
-    borderColor: colors.line,
-    backgroundColor: colors.white,
-    borderRadius: radii.md,
+  heroBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    padding: 18,
+    borderRadius: 20,
+  },
+  heroIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  wrapChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  catChip: {
-    minHeight: 40,
+  heroTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#ffffff',
+    fontFamily: 'SourceSans3_700Bold',
+  },
+  heroSubtitle: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.88)',
+    marginTop: 2,
+    lineHeight: 18,
+    fontFamily: 'SourceSans3_400Regular',
+  },
+  clearBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionCard: {
+    padding: 0,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#e6edf5',
+  },
+  labelRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#1e293b',
+    fontFamily: 'SourceSans3_600SemiBold',
+    marginBottom: 10,
+  },
+  optionalTag: {
+    fontSize: 12,
+    color: '#64748b',
+    backgroundColor: '#f1f5f9',
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 10,
+    marginBottom: 10,
+  },
+  photoOptionsRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  photoOptionTile: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 18,
     paddingHorizontal: 12,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.white,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: '#93c5fd',
+    backgroundColor: '#f8fbff',
+    gap: 6,
+  },
+  photoOptionIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: '#e0edff',
+    alignItems: 'center',
     justifyContent: 'center',
   },
-  catChipOn: {
-    backgroundColor: colors.ink,
-    borderColor: colors.ink,
+  photoOptionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#0d47a1',
+    fontFamily: 'SourceSans3_600SemiBold',
   },
-  preview: {
+  photoOptionSub: {
+    fontSize: 12,
+    color: '#64748b',
+    fontFamily: 'SourceSans3_400Regular',
+  },
+  imagePreview: {
+    position: 'relative',
     width: '100%',
-    height: 160,
-    borderRadius: radii.md,
-    marginTop: 8,
-    backgroundColor: colors.soft,
+    height: 210,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#e2e8f0',
   },
-  points: { gap: 8 },
-  point: {
-    minHeight: touch.min,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.white,
+  image: { width: '100%', height: '100%' },
+  imageOverlayBar: {
+    position: 'absolute',
+    bottom: 10,
+    right: 10,
+    flexDirection: 'row',
+    gap: 8,
+  },
+  changePhotoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(15,23,42,0.75)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+  },
+  removeImageBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: 'rgba(198,40,40,0.88)',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 12,
+  },
+  changePhotoText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  shareTypeButtons: { flexDirection: 'row', gap: 12 },
+  shareTypeCard: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: '#dbe4f0',
+    backgroundColor: '#f8fafc',
+    gap: 4,
+  },
+  shareTypeCardActive: {
+    borderColor: Colors.primary,
+    backgroundColor: '#eff6ff',
+  },
+  shareTypeIconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#dbeafe',
+    alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.md,
+    marginBottom: 4,
   },
-  pointOn: {
-    backgroundColor: colors.ink,
-    borderColor: colors.ink,
+  shareTypeIconCircleActive: {
+    backgroundColor: Colors.primary,
+  },
+  shareTypeLabel: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#1e293b',
+    fontFamily: 'SourceSans3_700Bold',
+  },
+  shareTypeLabelActive: { color: Colors.primary },
+  shareTypeHint: {
+    fontSize: 12,
+    color: '#64748b',
+    fontFamily: 'SourceSans3_400Regular',
+  },
+  shareTypeHintActive: { color: '#1e40af' },
+  pickupGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  pickupChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1.2,
+    borderColor: '#cbd5e1',
+    backgroundColor: '#ffffff',
+  },
+  pickupChipActive: {
+    backgroundColor: Colors.primary,
+    borderColor: Colors.primary,
+  },
+  pickupLabel: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#334155',
+    fontFamily: 'SourceSans3_600SemiBold',
+  },
+  pickupLabelActive: { color: '#ffffff' },
+  actionsContainer: {
+    gap: 10,
+    paddingTop: 4,
+  },
+  offlineBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 14,
+    backgroundColor: '#fffbeb',
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#fde68a',
+  },
+  offlineText: {
+    fontSize: 13,
+    color: '#92400e',
+    fontFamily: 'SourceSans3_400Regular',
+    flex: 1,
+    lineHeight: 18,
   },
 });

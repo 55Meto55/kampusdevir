@@ -1,133 +1,68 @@
-import { Redirect, Tabs } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
-import { useAppBootstrap } from '../../src/hooks/useAppBootstrap';
-import { colors, touch } from '../../src/theme';
+'use client';
 
-function TabLabel({ label, focused }: { label: string; focused: boolean }) {
-  return (
-    <View style={styles.tabItem}>
-      <View style={[styles.indicator, focused && styles.indicatorOn]} />
-      <Text
-        style={[styles.tabText, { color: focused ? colors.ink : colors.mutedSoft }]}
-        accessibilityElementsHidden
-        importantForAccessibility="no"
-      >
-        {label}
-      </Text>
-    </View>
-  );
-}
+import { Tabs } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAuth } from '@/lib/auth';
+import { Colors } from '@/constants/Colors';
 
-export default function TabsLayout() {
-  const { ready, needsAuth, needsProfile, error } = useAppBootstrap();
+const TAB_ITEMS = [
+  { route: 'index', title: 'Keşfet', activeIcon: 'compass' as const, inactiveIcon: 'compass-outline' as const },
+  { route: 'paylas', title: 'Paylaş', activeIcon: 'add-circle' as const, inactiveIcon: 'add-circle-outline' as const },
+  { route: 'hareketler', title: 'Hareketler', activeIcon: 'swap-horizontal' as const, inactiveIcon: 'swap-horizontal-outline' as const },
+  { route: 'profil', title: 'Profil', activeIcon: 'person' as const, inactiveIcon: 'person-outline' as const },
+];
 
-  if (error) {
-    return (
-      <View style={styles.gate}>
-        <Text style={{ color: colors.danger, fontFamily: 'SourceSans3_600SemiBold' }}>
-          {error}
-        </Text>
-      </View>
-    );
-  }
+export default function TabLayout() {
+  const { isAuthenticated } = useAuth();
+  const insets = useSafeAreaInsets();
 
-  if (!ready) {
-    return (
-      <View style={styles.gate}>
-        <ActivityIndicator color={colors.ink} />
-      </View>
-    );
-  }
+  if (!isAuthenticated) return null;
 
-  if (needsAuth) {
-    return <Redirect href="/auth" />;
-  }
-
-  if (needsProfile) {
-    return <Redirect href="/onboarding" />;
-  }
+  const bottomPad = Math.max(insets.bottom, 8);
 
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.canvas },
-        headerTintColor: colors.ink,
-        headerTitleStyle: { fontFamily: 'SourceSans3_700Bold', fontSize: 17 },
-        headerShadowVisible: false,
+        tabBarActiveTintColor: Colors.primary,
+        tabBarInactiveTintColor: '#78909c',
         tabBarStyle: {
-          backgroundColor: colors.white,
-          borderTopColor: colors.line,
+          backgroundColor: Colors.white,
           borderTopWidth: 1,
-          height: 72,
-          paddingTop: 0,
+          borderTopColor: '#eef2f6',
+          height: 58 + bottomPad,
+          paddingBottom: bottomPad,
+          paddingTop: 6,
+          elevation: 12,
+          shadowColor: '#0f172a',
+          shadowOffset: { width: 0, height: -4 },
+          shadowOpacity: 0.06,
+          shadowRadius: 12,
         },
-        tabBarActiveTintColor: colors.ink,
-        tabBarInactiveTintColor: colors.mutedSoft,
-        tabBarShowLabel: true,
-        sceneStyle: { backgroundColor: colors.canvas },
+        tabBarLabelStyle: {
+          fontSize: 11,
+          fontWeight: '700',
+          fontFamily: 'SourceSans3_600SemiBold',
+        },
+        headerShown: false,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Keşfet',
-          tabBarAccessibilityLabel: 'Keşfet',
-          tabBarLabel: ({ focused }) => <TabLabel label="Keşfet" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="paylas"
-        options={{
-          title: 'Paylaş',
-          tabBarAccessibilityLabel: 'Paylaş',
-          tabBarLabel: ({ focused }) => <TabLabel label="Paylaş" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="hareketler"
-        options={{
-          title: 'Hareketler',
-          tabBarAccessibilityLabel: 'Hareketler',
-          tabBarLabel: ({ focused }) => <TabLabel label="Hareketler" focused={focused} />,
-        }}
-      />
-      <Tabs.Screen
-        name="profil"
-        options={{
-          title: 'Profil',
-          tabBarAccessibilityLabel: 'Profil',
-          tabBarLabel: ({ focused }) => <TabLabel label="Profil" focused={focused} />,
-        }}
-      />
+      {TAB_ITEMS.map(tab => (
+        <Tabs.Screen
+          key={tab.route}
+          name={tab.route}
+          options={{
+            title: tab.title,
+            tabBarIcon: ({ focused, color }) => (
+              <Ionicons
+                name={focused ? tab.activeIcon : tab.inactiveIcon}
+                size={24}
+                color={color}
+              />
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  gate: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.canvas,
-  },
-  tabItem: {
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    minHeight: touch.min,
-    minWidth: 64,
-    paddingTop: 4,
-  },
-  indicator: {
-    width: 44,
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: 'transparent',
-    marginBottom: 10,
-  },
-  indicatorOn: { backgroundColor: colors.ink },
-  tabText: {
-    fontFamily: 'SourceSans3_600SemiBold',
-    fontSize: 12,
-    lineHeight: 16,
-  },
-});
