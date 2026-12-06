@@ -1,8 +1,8 @@
 import { type Href, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View, Alert } from 'react-native';
 import { ItemCard } from '../../src/components/ItemCard';
-import { AppText, PrimaryButton, Surface } from '../../src/components/ui';
+import { AppText, PrimaryButton, SecondaryButton, Surface } from '../../src/components/ui';
 import { clearSession, getSession } from '../../src/lib/session';
 import { trustLabel } from '../../src/lib/trust';
 import {
@@ -123,7 +123,20 @@ export default function ProfilScreen() {
           </AppText>
         }
         ListFooterComponent={
-          <View style={{ marginTop: spacing.md }}>
+          <View style={{ marginTop: spacing.md, gap: spacing.sm }}>
+            <SecondaryButton
+              label="Profil ve Teslim Noktasını Düzenle"
+              onPress={() => router.push('/onboarding')}
+            />
+            <SecondaryButton
+              label="Yardım & Kampüs Güvenlik Kuralları"
+              onPress={() =>
+                Alert.alert(
+                  'KampüsDevir Güvenlik Kuralları',
+                  '• Yalnızca doğrulanmış .edu.tr e-postalı öğrenciler erişebilir.\n• Ev/yurt adresi paylaşılmaz; teslimatlar kütüphane, yemekhane veya fakülte girişinde yapılır.\n• Her iki taraf teslimi onayladığında güven puanı (+5) artar.',
+                )
+              }
+            />
             <PrimaryButton label="Çıkış yap" tone="danger" onPress={onLogout} />
           </View>
         }
