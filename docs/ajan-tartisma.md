@@ -8,7 +8,7 @@ Tasarım sürecinde roller ayrıldı; çelişen öneriler ana ajan tarafından s
 | 2 | Persona | Zeynep (kitap) · Can (mezun eşya) · Elif (lab kablo takas) |
 | 3 | HCI | Filtre çipleri; durum rozetleri; teslim noktası zorunlu; ev adresi yok |
 | 4 | HCI / bellek | 3 sekme: **Keşfet · Paylaş · Profil**; açılış + auth Stack üstünde |
-| 5 | Mimari | Expo Router + **expo-sqlite** (Room karşılığı); Firebase/Supabase opsiyonel stub |
+| 5 | Mimari | Expo SDK 52 + Supabase PostgreSQL (RLS) + çevrimdışı taslak için **expo-sqlite** |
 | 6 | Auth | `.edu.tr` regex + **demo OTP**; config yoksa tamamen lokal oturum |
 | 7 | Güvenlik | Kampüs izolasyonu `university_domain`; adres yok; OTP kodu UI’da sabit demo |
 | 8 | Veri | `users` / `items` / `requests`; status: available → reserved → completed |

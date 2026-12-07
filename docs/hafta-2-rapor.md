@@ -39,11 +39,11 @@ Yedek wireframe: [`design/prototype.html`](../design/prototype.html) · tasarım
 
 | Seçenek | Artı | Eksi |
 | --- | --- | --- |
-| Expo Router + expo-sqlite | Tek dil, hızlı MVP, Room karşılığı | Çok cihaz senkron yok (demo) |
+| Expo SDK 52 + Supabase + yerel SQLite taslak | Çok kullanıcılı gerçek bulut + çevrimdışı taslak | Kurulumda Supabase RLS ve Edge Function gerekir |
 | Native Room + kendi API | Tam kontrol | Backend süresi |
 | Yalnız AsyncStorage | Basit | İlişkisel şema zayıf |
 
-**Seçim:** **Expo SDK 58** · TypeScript · **Expo Router** (Stack + Tabs) · **expo-sqlite** (users / items / requests) · **demo OTP** (Supabase/Firebase opsiyonel stub; config yoksa lokal).
+**Seçim:** **Expo SDK 52** · TypeScript · **Expo Router** (Stack + 4 Sekme) · **Supabase PostgreSQL (RLS) + Storage** + çevrimdışı ilan taslakları için **expo-sqlite** · gerçek `.edu.tr` e-posta OTP (`kd-email-otp`).
 
 ```
 UI (Router) → hooks / session → repository → expo-sqlite
@@ -75,7 +75,7 @@ Ayrıntı: [`docs/hci-shneiderman.md`](hci-shneiderman.md).
 
 - [x] ≥6 ekran akışı listesi
 - [x] Rakip tablosu + tek cümlelik fark
-- [x] Mimari: Expo Router + expo-sqlite + demo OTP
+- [x] Mimari: Expo SDK 52 + Supabase PostgreSQL + çevrimdışı expo-sqlite taslak
 - [x] HCI: filtre, rozet, teslim noktası, adres yok
 - [x] Prototip HTML / design system
 - [x] AI günlüğü satırları

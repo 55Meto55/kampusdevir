@@ -53,6 +53,12 @@ Doğrulama & Oturum
 | `5789745` | 06.12.2026 | Gerçek `.edu.tr` SMTP OTP Edge Function (`kd-email-otp`) ve istemci servisi | [commit/5789745](https://github.com/55Meto55/kampusdevir/commit/5789745) |
 | `73fa492` | 06.12.2026 | İki aşamalı gerçek `.edu.tr` OTP doğrulama ekranı ve geri sayım sayacı | [commit/73fa492](https://github.com/55Meto55/kampusdevir/commit/73fa492) |
 | `1f0c6c7` | 06.12.2026 | Profil/teslim noktası düzenleme kısayolu ve güvenlik kuralları rehberi | [commit/1f0c6c7](https://github.com/55Meto55/kampusdevir/commit/1f0c6c7) |
+| `f6c2b25` | 06.12.2026 | Expo SDK 52, Supabase PostgreSQL/Storage istemcisi ve hibrit bulut/yerel veri katmanı | [commit/f6c2b25](https://github.com/55Meto55/kampusdevir/commit/f6c2b25) |
+| `36f2667` | 06.12.2026 | Özgün KampüsDevir arayüz bileşen kütüphanesi (`Button`, `Card`, `Input`, `FilterChips`, `ItemCard`) | [commit/36f2667](https://github.com/55Meto55/kampusdevir/commit/36f2667) |
+| `d1dddd3` | 06.12.2026 | Gerçek OTP giriş, Keşfet arama/filtre, Paylaş kamera/taslak ve Hareketler ekranları | [commit/d1dddd3](https://github.com/55Meto55/kampusdevir/commit/d1dddd3) |
+| `a48bfbc` | 06.12.2026 | Detaylı profil düzenleme, canlı bildirimler (`bildirimler.tsx`) ve SSS yardım (`yardim.tsx`) ekranları | [commit/a48bfbc](https://github.com/55Meto55/kampusdevir/commit/a48bfbc) |
+| `74df5dc` | 06.12.2026 | İlan detay ekranı (`item/[id].tsx`), paylaşan profil rozeti ve talep aksiyonu | [commit/74df5dc](https://github.com/55Meto55/kampusdevir/commit/74df5dc) |
+| `eb569f4` | 06.12.2026 | README, mimari diyagram, gizlilik politikası ve Play listesinin güncel mimariye uyarlanması | [commit/eb569f4](https://github.com/55Meto55/kampusdevir/commit/eb569f4) |
 
 ---
 

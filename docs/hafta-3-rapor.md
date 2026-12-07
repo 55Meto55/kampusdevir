@@ -57,7 +57,7 @@ Başlangıç güven puanı: **100**.
 
 | Engel | Çözüm |
 | --- | --- |
-| “Room zorunlu” kılavuz dili | Expo’da **expo-sqlite** = Room karşılığı |
+| Çevrimdışı veri kaybı | İnternet yokken taslaklar yerel `expo-sqlite` (`drafts`) tablosunda tutulur; ağ gelince buluta aktarılır |
 | Gerçek `.edu.tr` SMTP | Hafta 3 prototipinde lokal başlatıldı; **Hafta 4 kısıt güncellemesinde (`7071814`, `5789745`, `73fa492`) gerçek Gmail SMTP + Supabase Edge Function OTP doğrulamasına geçirildi** |
 | Çift onay yarışı | Her iki bayrak 1 olunca tek transaction’da completed |
 | Sebepsiz iptal tanımı | reserved iken tek taraflı iptal = −10; available’a dönüş |
