@@ -1,69 +1,63 @@
-# Haftalık Rapor – Hafta 4 (Gerçek .edu.tr E-Posta OTP Kısıtı & AI Kod Sorgulama)
+# Haftalık Rapor – Hafta 4
 
-| | | | |
+| Alan | Değer | Alan | Değer |
 | --- | --- | --- | --- |
-| Öğrenci | Mertcan Pala | Numara | 231903029 |
-| Proje | KampüsDevir | Tarih | 06.12.2026 |
-| Ders | Mobil Uygulama Geliştirme | Paket | `com.mertcanpala.kampusdevir` |
-
-## 1. Bu Hafta Hedefim Neydi?
-
-Eğitmen tarafından atanan **Kişisel Kısıt** doğrultusunda uygulamadaki sahte `123456` demo OTP yapısını tamamen kaldırarak **gerçek `.edu.tr` e-posta doğrulama (SMTP üzerinden 6 haneli OTP gönder + sunucuda doğrula + katı `.edu.tr` domain kontrolü)** mekanizmasını canlıya almak; ayrıca AI tarafından üretilmiş ilk kimlik doğrulama kodundaki 3 kritik güvenlik/doğrulama hatasını tespit edip düzeltmek.
+| **Öğrenci** | Mertcan Pala | **No** | 231903029 |
+| **Proje** | KampüsDevir (`com.mertcanpala.kampusdevir`) | **Tarih** | 09.12.2026 |
+| **Güncel Sürüm** | `v1.0.4` (`versionCode 6`, `targetSdkVersion 36`) | **GitHub** | https://github.com/55Meto55/kampusdevir |
 
 ---
 
-## 2. Kişisel Kısıtın Gerçekleştirilmesi: Gerçek `.edu.tr` OTP Mimarisi
+## 1. Bu hafta hedefim neydi?
+Eğitmen tarafından atanan kişisel kısıt olan **gerçek `.edu.tr` e-posta doğrulama (SMTP OTP gönder + sunucuda doğrula + katı domain kontrolü)** özelliğini ve Çekirdek Özellik 2 akışlarını (detaylı profil, canlı bildirimler, yardım/SSS) tamamlamak; AI tarafından üretilen kodda en az 3 somut hatayı satır/fonksiyon düzeyinde tespit edip düzeltmek ve ağ kesintisi/hata yönetimi davranışını sağlamlaştırmak.
 
-Uygulamanın *"yalnızca `.edu.tr` doğrulamalı kapalı kampüs ağı"* iddiasını gerçeğe dönüştürmek için uçtan uca sunucu destekli OTP doğrulama hattı kurulmuştur:
-
-```
-Mobil İstemci (app/app/auth.tsx)
-   │  1. POST /functions/v1/kd-email-otp { action: "send", email }
-   ▼
-Supabase Edge Function (supabase/functions/kd-email-otp/index.ts)
-   ├─ Katı Regex Kontrolü: /^[a-z0-9._%+-]+@([a-z0-9-]+\.)+edu\.tr$/i (gmail vb. -> 400 Red)
-   ├─ Hız Sınırı (Cooldown): 45 saniye içinde mükerrer gönderim engeli (429)
-   ├─ Kriptografik Üretim: crypto.getRandomValues() ile 6 haneli tek kullanımlık kod
-   ├─ Güvenli Saklama: HMAC-SHA256 hash + 5 dk son kullanma süresi -> kd_email_otps tablosu (RLS kapalı, yalnız service_role)
-   └─ Gerçek Teslimat: Supabase Vault kasasındaki SMTP kimlik bilgileriyle kurumsal .edu.tr kutusuna anında gönderim
-   │
-   │  2. POST /functions/v1/kd-email-otp { action: "verify", email, otp }
-   ▼
-Doğrulama & Oturum
-   └─ Maksimum 5 deneme kontrolü + süre kontrolü + HMAC eşleşmesi -> consumed_at işaretleme ve gerçek JWT oturumu
-```
-
----
-
-## 3. AI Kodunu Sorgulama: Bulunan 3 Sorun ve Önce/Sonra Düzeltmeleri
-
-| # | Sorun Yeri | AI Çıktısındaki Sorun (Önce) | Neden Sorun? | Benim Düzeltmem (Sonra) |
-| --- | --- | --- | --- | --- |
-| **1** | `app/src/lib/eduAuth.ts` (`verifyDemoOtp`) | `export const DEMO_OTP = '123456';` ile istemci tarafında sabit metin karşılaştırması yapılıyordu. | Herhangi biri gerçek `.edu.tr` posta kutusuna sahip olmadan başkasının okul e-postasını yazıp `123456` girerek sahte hesap açabilirdi; kapalı ağ iddiasını boşa çıkarıyordu. | `DEMO_OTP` tamamen silindi (`7071814`). Kod üretimi ve doğrulaması sunucu tarafına (`kd-email-otp` Edge Function, HMAC-SHA256, 5 dk süre, tek kullanımlık tüketim) taşındı (`5789745`). |
-| **2** | `app/src/lib/eduAuth.ts` (`isEduTrEmail`) | `/^[^\s@]+@[^\s@]+\.edu\.tr$/i` gevşek deseni kullanılmıştı ve `toLocaleLowerCase('tr')` büyük `I` harfini `ı` yaparak ASCII e-posta adresini bozabiliyordu. | `kullanici@.edu.tr` veya noktalama hatalı alan adlarını geçirebiliyor; Türkçe yerel küçültme (`İ/I`) e-posta eşleşmesini kırıyordu. | `/^[a-z0-9._%+-]+@([a-z0-9-]+\.)+edu\.tr$/i` katı deseni hem istemciye, hem Edge Function'a hem de PostgreSQL `CHECK` kısıtına eklendi; `toLocaleLowerCase('en-US')` ile standartlaştırıldı (`7071814`). |
-| **3** | `app/app/auth.tsx` (`onSendCode` / `onVerify`) | Ağ kesintisinde veya art arda tıklamada bekleme süresi (rate-limit), kod geçerlilik sayacı ve hata kutusu yoktu. | İnternet yokken kullanıcı neden kod gelmediğini anlayamıyor, art arda basarak SMTP kotasını tüketebiliyordu. | `otpService.ts` içinde `try/catch` ile çevrimdışı Türkçe hata mesajı, `auth.tsx` içinde 05:00 geri sayım sayacı, 45 sn tekrar gönderme kilidi ve canlı domain doğrulama rozeti eklendi (`73fa492`). |
-
----
-
-## 4. Artımlı ve Doğrulanabilir Git Commit Kanıtları
+## 2. Ne tamamladım? (Kanıtlar ve Gerçek GitHub Commit Bağlantıları)
+- **Gerçek `.edu.tr` SMTP OTP Kısıtı:** Sabit `123456` demo kodu tamamen kaldırıldı; `kd-email-otp` Supabase Edge Function + Gmail SMTP + Supabase Vault + HMAC-SHA256 hash + 5 dk geçerlilik + 45 sn cooldown + max 5 deneme koruması devreye alındı.
+- **Çekirdek Özellik 2 & Ekran İyileştirmeleri:** İki aşamalı OTP giriş ekranı (`app/auth.tsx`), Keşfet arama/filtreleme, Paylaş ekranı SafeArea + buton düzeltmesi, Detaylı Profil (`department`, `class_year`, `preferred_pickup`, `bio`), Canlı Bildirimler (`app/bildirimler.tsx`) ve Yardım/SSS (`app/yardim.tsx`) eklendi.
+- **Hata Yönetimi & Offline Davranış:** `useItems.ts`, `useRequests.ts`, `index.tsx` ve `hareketler.tsx` ekranlarına ağ kesintisinde çökmeden Türkçe uyarı gösteren şerit ve **"Tekrar Dene"** kurtarma akışı eklendi; çevrimdışı ilan taslakları `expo-sqlite` üzerinde korunuyor.
+- **Görsel Kanıt Panosu:** `docs/kanit/hafta4-kanit-panosu.png`
 
 | Commit SHA | Tarih | Açıklama | GitHub Bağlantısı |
 | --- | --- | --- | --- |
-| `7071814` | 06.12.2026 | Katı `.edu.tr` alan adı doğrulaması ve sabit `DEMO_OTP` sabiti kaldırımı | [commit/7071814](https://github.com/55Meto55/kampusdevir/commit/7071814) |
+| `7071814` | 06.12.2026 | Katı `.edu.tr` alan adı doğrulaması ve sabit `DEMO_OTP` kaldırımı | [commit/7071814](https://github.com/55Meto55/kampusdevir/commit/7071814) |
 | `5789745` | 06.12.2026 | Gerçek `.edu.tr` SMTP OTP Edge Function (`kd-email-otp`) ve istemci servisi | [commit/5789745](https://github.com/55Meto55/kampusdevir/commit/5789745) |
-| `73fa492` | 06.12.2026 | İki aşamalı gerçek `.edu.tr` OTP doğrulama ekranı ve geri sayım sayacı | [commit/73fa492](https://github.com/55Meto55/kampusdevir/commit/73fa492) |
-| `1f0c6c7` | 06.12.2026 | Profil/teslim noktası düzenleme kısayolu ve güvenlik kuralları rehberi | [commit/1f0c6c7](https://github.com/55Meto55/kampusdevir/commit/1f0c6c7) |
-| `f6c2b25` | 06.12.2026 | Expo SDK 52, Supabase PostgreSQL/Storage istemcisi ve hibrit bulut/yerel veri katmanı | [commit/f6c2b25](https://github.com/55Meto55/kampusdevir/commit/f6c2b25) |
-| `36f2667` | 06.12.2026 | Özgün KampüsDevir arayüz bileşen kütüphanesi (`Button`, `Card`, `Input`, `FilterChips`, `ItemCard`) | [commit/36f2667](https://github.com/55Meto55/kampusdevir/commit/36f2667) |
-| `d1dddd3` | 06.12.2026 | Gerçek OTP giriş, Keşfet arama/filtre, Paylaş kamera/taslak ve Hareketler ekranları | [commit/d1dddd3](https://github.com/55Meto55/kampusdevir/commit/d1dddd3) |
-| `a48bfbc` | 06.12.2026 | Detaylı profil düzenleme, canlı bildirimler (`bildirimler.tsx`) ve SSS yardım (`yardim.tsx`) ekranları | [commit/a48bfbc](https://github.com/55Meto55/kampusdevir/commit/a48bfbc) |
-| `74df5dc` | 06.12.2026 | İlan detay ekranı (`item/[id].tsx`), paylaşan profil rozeti ve talep aksiyonu | [commit/74df5dc](https://github.com/55Meto55/kampusdevir/commit/74df5dc) |
-| `eb569f4` | 06.12.2026 | README, mimari diyagram, gizlilik politikası ve Play listesinin güncel mimariye uyarlanması | [commit/eb569f4](https://github.com/55Meto55/kampusdevir/commit/eb569f4) |
+| `73fa492` | 06.12.2026 | İki aşamalı gerçek `.edu.tr` OTP doğrulama ekranı ve 05:00 geri sayım | [commit/73fa492](https://github.com/55Meto55/kampusdevir/commit/73fa492) |
+| `f6c2b25` | 06.12.2026 | Expo SDK 52, Supabase PostgreSQL/Storage istemcisi ve hibrit veri katmanı | [commit/f6c2b25](https://github.com/55Meto55/kampusdevir/commit/f6c2b25) |
+| `d1dddd3` | 06.12.2026 | Keşfet arama/filtre, Paylaş kamera/taslak ve Hareketler çift taraflı teslim ekranları | [commit/d1dddd3](https://github.com/55Meto55/kampusdevir/commit/d1dddd3) |
+| `a48bfbc` | 06.12.2026 | Detaylı profil düzenleme, canlı bildirimler ve SSS yardım ekranları | [commit/a48bfbc](https://github.com/55Meto55/kampusdevir/commit/a48bfbc) |
+| `0b1c92b` | 09.12.2026 | Keşfet ve Hareketler ekranlarına ağ hatası uyarı şeridi ve Tekrar Dene kurtarma akışı | [commit/0b1c92b](https://github.com/55Meto55/kampusdevir/commit/0b1c92b) |
 
----
+## 3. Bu haftanın zorunlu kanıtları (Rapor 4 Kontrol Listesi)
+- [x] Çekirdek özellik 2 ve gerçek `.edu.tr` OTP kısıtı demosu (`docs/kanit/hafta4-kanit-panosu.png`)
+- [x] "AI hataları" tablosu: 4 somut sorun (dosya/fonksiyon/neden/önce-sonra kod düzeltmesi)
+- [x] Hata yönetimi ve offline davranış ekran görüntüleri ve kurtarma akışı (`0b1c92b`)
+- [x] Güncel imzalı sürüm üretildi: `v1.0.4` (`versionCode 6`, `targetSdkVersion 36`, SHA-256 imzalı AAB)
+- [x] Hafta içi commit bağlantıları (en az 3 → 7+ doğrulanabilir GitHub commit'i)
+- [x] AI günlüğü: bu hafta 7 yeni satır eklendi (`docs/ai-gunlugu.md`)
 
-## 5. Hata Yönetimi ve Offline Davranış
+## 4. AI'dan ne istedim, ne aldım, ben ne yaptım?
+Bu hafta AI günlüğüne **7 yeni satır** eklendi (toplam 29 satır). AI’dan SMTP OTP iskeleti, domain regex’i ve liste ekranları alındı; ancak sabit demo kodu bırakması, zayıf regex kullanması, Android SafeArea/buton taşması üretmesi ve ağ hatalarını sessizce yutması nedeniyle tüm kritik noktalar elle düzeltildi ve test edildi.
 
-- **Ağ Kesintisinde Giriş:** `requestRealEduOtp` ve `verifyRealEduOtp` çağrıları `try/catch` ile sarmalanmıştır; internet kapalıyken uygulama çökmez, kırmızı bilgilendirme kutusunda *"İnternet bağlantısı kurulamadı. OTP göndermek için bağlantınızı kontrol edin."* mesajı gösterilir.
-- **Ağ Kesintisinde İlan Paylaşımı:** `paylas.tsx` internet yokken ilanı `expo-sqlite` içinde `pending_publish = 1` taslağı olarak kaydeder; bağlantı geldiğinde `flushPendingDrafts` ile yayınlar.
-- **Hatalı Domain / Kod Girişi:** `gmail.com` gibi uzantılar hem yazarken canlı rozetle hem de sunucu tarafında `400 Kısıt İhlali` ile reddedilir; 5 kez yanlış OTP girilirse kod otomatik iptal edilir.
+## 5. AI'ın yanlış ya da zayıf çıktısı ve düzeltmem ("AI Hataları" Tablosu)
+
+| # | Dosya & Fonksiyon | Bulunan Sorun (Önce) | Neden Sorun? | Düzeltme (Sonra) |
+| --- | --- | --- | --- | --- |
+| **1** | `app/lib/auth.tsx` → `login()` / `register()` | `if (token !== DEMO_OTP)` (`'123456'`) ile sabit metin karşılaştırması yapılıyordu. | Gerçek `.edu.tr` posta kutusuna sahip olmayan herkes başkasının okul adresiyle giriş yapabiliyordu. | Sabit kod silindi (`7071814`). `kd-email-otp` Edge Function ile kriptografik 6 haneli OTP + HMAC-SHA256 + 5 dk süre + tek kullanımlık tüketim eklendi (`5789745`). |
+| **2** | `app/lib/utils.ts` → `validateEduTrEmail()` | `/^[^\s@]+@[^\s@]+\.edu\.tr$/` deseni ve `toLocaleLowerCase('tr')` kullanılmıştı. | `a@.edu.tr` gibi geçersiz alan adlarını kabul edebiliyor, büyük `I` harfini Türkçe `ı` yaparak ASCII e-postayı bozuyordu. | `/^[a-z0-9._%+-]+@([a-z0-9-]+\.)+edu\.tr$/i` katı regex’i + ASCII normalize + PostgreSQL `CHECK` kısıtı eklendi (`7071814`). |
+| **3** | `app/app/(tabs)/paylas.tsx` → `ShareScreen` | `flexDirection: 'row'` içinde `<Button fullWidth>` (`width: '100%'`) kullanılmış ve Android'de etkisiz RN `SafeAreaView` bırakılmıştı. | Android 15/16 edge-to-edge'de üst başlık durum çubuğuna çarpıyor, alt butonlar sıkışıp boş görünüyordu. | `react-native-safe-area-context` (`SafeAreaProvider` + `SafeAreaView edges={['top']}`) ve tam genişlikli dikey buton yerleşimi uygulandı (`d1dddd3`). |
+| **4** | `app/hooks/useItems.ts` & `useRequests.ts` → `loadItems()` / `loadRequests()` | `catch (e)` bloğu hatayı yalnızca `console.error(e)` ile yutuyor, `index.tsx` ve `hareketler.tsx` kullanıcıya uyarı göstermiyordu. | Ağ kesildiğinde kullanıcı boş ekran görüp uygulamanın donduğunu sanıyordu. | Ağ hataları Türkçe anlamlı mesaja çevrildi; Keşfet ve Hareketler ekranlarına kırmızı çevrimdışı uyarı şeridi ve **"Tekrar Dene"** butonu eklendi (`0b1c92b`). |
+
+## 6. Engel ve çözümüm / çözemediğim nokta
+- **Engel 1 (Supabase ücretsiz e-posta limiti):** Varsayılan Supabase mail sunucusu saatte 2-3 mail sınırına takıldığı için `.edu.tr` kodları ulaşmıyordu. **Çözüm:** Gmail Uygulama Şifresi Supabase Vault kasasına şifreli kaydedilip `kd-email-otp` Edge Function üzerinden `nodemailer` (SSL 465) ile anında gerçek gönderim sağlandı.
+- **Engel 2 (Türkçe klasör yolu & CMake 250 karakter limiti):** `react-native-reanimated` release derlemesi uzun Türkçe yolda başarısız oldu. **Çözüm:** `subst K:` sanal sürücüsü ile temiz release derlemesi (`v1.0.4`, `versionCode 6`) alındı.
+
+## 7. Gelecek hafta planım (Hafta 5)
+1. En az 8 senaryoluk test planını gerçek Android cihazda çalıştırıp hata listesini ve düzeltmelerini belgelemek.
+2. Play Console mağaza sayfası (ASO 10 anahtar kelime, 4 haftalık tanıtım planı, veri güvenliği formu) ve kapalı testçi geri bildirimlerini tamamlamak.
+3. En az 3 testçiden alınan geri bildirimi uygulamaya yansıtıp yeni sürümü paylaşmak.
+
+## 8. Hocadan beklentim / karar vermem gereken nokta
+Gerçek `.edu.tr` SMTP OTP doğrulama kısıtı ve düzeltilen Git commit geçmişinin incelenmesi; Play Console inceleme ekibinin `.edu.tr` uzantılı test hesabı erişimi için ek bir yönerge gerekip gerekmediğinin netleştirilmesi.
+
+## 9. Mağaza / pazarlama adımı
+Sürüm kodu artırılarak **`v1.0.4` (`versionCode 6`, `targetSdkVersion 36`)** imzalı `app-release.aab` (39.36 MB) ve demo `app-arm64-v8a-release.apk` (31.14 MB) üretildi; gizlilik politikası URL’si (`docs/gizlilik-politikasi.md`) güncel Supabase RLS ve gerçek SMTP OTP yapısına göre güncellendi.
