@@ -60,4 +60,4 @@ Bu hafta AI günlüğüne **7 yeni satır** eklendi (toplam 29 satır). AI’dan
 Gerçek `.edu.tr` SMTP OTP doğrulama kısıtı ve düzeltilen Git commit geçmişinin incelenmesi; Play Console inceleme ekibinin `.edu.tr` uzantılı test hesabı erişimi için ek bir yönerge gerekip gerekmediğinin netleştirilmesi.
 
 ## 9. Mağaza / pazarlama adımı
-Sürüm kodu artırılarak **`v1.0.4` (`versionCode 6`, `targetSdkVersion 36`)** imzalı `app-release.aab` (39.36 MB) ve demo `app-arm64-v8a-release.apk` (31.14 MB) üretildi; gizlilik politikası URL’si (`docs/gizlilik-politikasi.md`) güncel Supabase RLS ve gerçek SMTP OTP yapısına göre güncellendi.
+Google Play Console **Kapalı Test – Alpha** kanalında uygulama etkin olarak yayınlanmıştır (`v1.0.1` — *Belirli test kullanıcıları tarafından kullanılabilir*, kanıt: `docs/kanit/hafta4-play-kapali-test.png`). Ayrıca sürüm kodu artırılarak **`v1.0.4` (`versionCode 6`, `targetSdkVersion 36`)** imzalı `app-release.aab` (39.36 MB) ve demo `app-arm64-v8a-release.apk` (31.14 MB) üretildi; gizlilik politikası URL’si (`docs/gizlilik-politikasi.md`) güncel Supabase RLS ve gerçek SMTP OTP yapısına göre güncellendi.
