@@ -32,6 +32,7 @@ export default function ActionsScreen() {
     sentRequests,
     receivedRequests,
     loading,
+    error,
     refetch,
     acceptRequest,
     confirmDelivery,
@@ -146,6 +147,16 @@ export default function ActionsScreen() {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {error ? (
+        <View style={styles.errorBanner}>
+          <Ionicons name="cloud-offline-outline" size={18} color="#b91c1c" />
+          <Text style={styles.errorBannerText}>{error}</Text>
+          <TouchableOpacity onPress={onRefresh} style={styles.retryBtn}>
+            <Text style={styles.retryBtnText}>Tekrar Dene</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       <FlatList
         data={requests}
@@ -353,6 +364,36 @@ const styles = StyleSheet.create({
   },
   segmentLabelActive: {
     color: '#ffffff',
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: '#fef2f2',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#991b1b',
+    fontFamily: 'SourceSans3_600SemiBold',
+  },
+  retryBtn: {
+    backgroundColor: '#b91c1c',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  retryBtnText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
   },
   listContent: {
     paddingHorizontal: 16,

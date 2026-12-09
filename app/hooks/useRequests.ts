@@ -10,6 +10,7 @@ export function useRequests() {
   const [sentRequests, setSentRequests] = useState<Request[]>([]);
   const [receivedRequests, setReceivedRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const loadRequests = useCallback(async () => {
     if (!user) {
@@ -26,7 +27,14 @@ export function useRequests() {
       ]);
       setSentRequests(sent);
       setReceivedRequests(received);
-    } catch (e) {
+      setError(null);
+    } catch (e: any) {
+      const msg = String(e?.message || '').toLowerCase();
+      setError(
+        msg.includes('network') || msg.includes('fetch')
+          ? 'İnternet bağlantısı yok. Talepler güncellenemedi.'
+          : 'Hareketler yüklenirken bir sorun oluştu.'
+      );
       console.error(e);
     } finally {
       setLoading(false);
@@ -77,6 +85,7 @@ export function useRequests() {
     sentRequests,
     receivedRequests,
     loading,
+    error,
     refetch: loadRequests,
     createRequest,
     acceptRequest,

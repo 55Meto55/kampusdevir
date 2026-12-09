@@ -22,8 +22,13 @@ export function useItems() {
       const data = await cloudItemsRepo.findAvailableByUniversity(user.university_domain, user.id);
       setItems(data);
       setError(null);
-    } catch (e) {
-      setError('İlanlar yüklenemedi');
+    } catch (e: any) {
+      const msg = String(e?.message || '').toLowerCase();
+      setError(
+        msg.includes('network') || msg.includes('fetch')
+          ? 'İnternet bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.'
+          : 'İlanlar yüklenirken bir hata oluştu. Lütfen tekrar deneyin.'
+      );
       console.error(e);
     } finally {
       setLoading(false);

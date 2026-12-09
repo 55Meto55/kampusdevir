@@ -24,7 +24,7 @@ import { Colors } from '@/constants/Colors';
 
 export default function DiscoverScreen() {
   const { user } = useAuth();
-  const { items, loading, refetch } = useItems();
+  const { items, loading, error, refetch } = useItems();
   const { sentRequests, receivedRequests, createRequest, refetch: refetchRequests } = useRequests();
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -146,6 +146,17 @@ export default function DiscoverScreen() {
           onPickupPointChange={setSelectedPickupPoint}
         />
       </View>
+
+      {/* Error / Offline Banner */}
+      {error ? (
+        <View style={styles.errorBanner}>
+          <Ionicons name="cloud-offline-outline" size={18} color="#b91c1c" />
+          <Text style={styles.errorBannerText}>{error}</Text>
+          <TouchableOpacity onPress={onRefresh} style={styles.retryBtn}>
+            <Text style={styles.retryBtnText}>Tekrar Dene</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
 
       <FlatList
         data={filteredItems}
@@ -323,6 +334,36 @@ const styles = StyleSheet.create({
   },
   filtersWrap: {
     paddingBottom: 8,
+  },
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: '#fef2f2',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  errorBannerText: {
+    flex: 1,
+    fontSize: 12,
+    color: '#991b1b',
+    fontFamily: 'SourceSans3_600SemiBold',
+  },
+  retryBtn: {
+    backgroundColor: '#b91c1c',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+  },
+  retryBtnText: {
+    color: '#ffffff',
+    fontSize: 11,
+    fontWeight: '700',
   },
   listContent: {
     paddingHorizontal: 16,
