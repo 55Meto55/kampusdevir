@@ -53,7 +53,8 @@ export default function DiscoverScreen() {
         !q ||
         item.title.toLowerCase().includes(q) ||
         item.description.toLowerCase().includes(q) ||
-        item.pickup_point.toLowerCase().includes(q);
+        item.pickup_point.toLowerCase().includes(q) ||
+        (item.category || '').toLowerCase().includes(q);
       return typeMatch && pointMatch && queryMatch;
     });
   }, [items, selectedShareType, selectedPickupPoint, searchQuery]);

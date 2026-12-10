@@ -101,23 +101,21 @@ export function useItem(itemId: number) {
   const [item, setItem] = useState<Item | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        setLoading(true);
-        const data = await cloudItemsRepo.findById(itemId);
-        if (active) setItem(data);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        if (active) setLoading(false);
-      }
-    })();
-    return () => {
-      active = false;
-    };
+  const loadItem = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await cloudItemsRepo.findById(itemId);
+      setItem(data);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoading(false);
+    }
   }, [itemId]);
 
-  return { item, loading };
+  useEffect(() => {
+    void loadItem();
+  }, [loadItem]);
+
+  return { item, loading, refetch: loadItem };
 }

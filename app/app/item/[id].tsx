@@ -1,18 +1,28 @@
 'use client';
 
-import { useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, Alert, Image, TouchableOpacity } from 'react-native';
+import { useState, useCallback } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  Alert,
+  Image,
+  TouchableOpacity,
+  Modal,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '@/lib/auth';
 import { useItem } from '@/hooks/useItems';
 import { useRequests } from '@/hooks/useRequests';
-import { cloudItemsRepo } from '@/lib/cloudRepo';
+import { cloudItemsRepo, cloudReportsRepo } from '@/lib/cloudRepo';
 import { Card, CardSection } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { StatusBadge, ShareTypeBadge, TrustScoreBadge } from '@/components/Badge';
+import { REPORT_REASONS } from '@/constants';
 import { Colors } from '@/constants/Colors';
 import { formatRelativeTime } from '@/lib/utils';
 
@@ -20,9 +30,17 @@ export default function ItemDetailScreen() {
   const { id } = useLocalSearchParams();
   const itemId = parseInt(id as string, 10);
   const { user } = useAuth();
-  const { item, loading } = useItem(itemId);
+  const { item, loading, refetch } = useItem(itemId);
   const { sentRequests, createRequest } = useRequests();
   const [requesting, setRequesting] = useState(false);
+  const [reportModalVisible, setReportModalVisible] = useState(false);
+  const [reporting, setReporting] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      void refetch();
+    }, [refetch])
+  );
 
   const alreadyRequested = sentRequests.some(
     req => req.item_id === itemId && req.status !== 'cancelled'
@@ -74,6 +92,24 @@ export default function ItemDetailScreen() {
         },
       },
     ]);
+  };
+
+  const handleReportReason = async (reason: string) => {
+    if (!user || !item) return;
+    setReporting(true);
+    try {
+      await cloudReportsRepo.reportItem(item.id, user.id, reason);
+      setReportModalVisible(false);
+      Alert.alert(
+        'Bildirim Alındı',
+        'İlan moderasyon incelemesine iletildi. Kampüs güvenliğine katkınız için teşekkürler.'
+      );
+    } catch (e: any) {
+      setReportModalVisible(false);
+      Alert.alert('Bilgi', e?.message || 'Bildirim gönderilemedi.');
+    } finally {
+      setReporting(false);
+    }
   };
 
   if (loading || !item) {
@@ -131,6 +167,12 @@ export default function ItemDetailScreen() {
         </View>
 
         <View style={styles.content}>
+          {item.category ? (
+            <View style={styles.categoryTag}>
+              <Ionicons name="pricetag-outline" size={13} color="#0f766e" />
+              <Text style={styles.categoryTagText}>{item.category}</Text>
+            </View>
+          ) : null}
           <Text style={styles.title}>{item.title}</Text>
 
           {/* Description */}
@@ -223,15 +265,36 @@ export default function ItemDetailScreen() {
               </Button>
             )}
             {isOwner && item.status === 'available' && (
-              <Button
-                variant="danger"
-                fullWidth
-                size="md"
-                onPress={handleDeleteOwnItem}
-                leftIcon={<Ionicons name="trash-outline" size={18} color="#ffffff" />}
+              <>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  size="md"
+                  onPress={() => router.push(`/item/${item.id}/edit`)}
+                  leftIcon={<Ionicons name="create-outline" size={18} color={Colors.primary} />}
+                >
+                  İlanı Düzenle
+                </Button>
+                <Button
+                  variant="danger"
+                  fullWidth
+                  size="md"
+                  onPress={handleDeleteOwnItem}
+                  leftIcon={<Ionicons name="trash-outline" size={18} color="#ffffff" />}
+                >
+                  İlanı Yayından Kaldır
+                </Button>
+              </>
+            )}
+            {!isOwner && (
+              <TouchableOpacity
+                onPress={() => setReportModalVisible(true)}
+                style={styles.reportBtn}
+                activeOpacity={0.8}
               >
-                İlanı Yayından Kaldır
-              </Button>
+                <Ionicons name="flag-outline" size={16} color="#b91c1c" />
+                <Text style={styles.reportBtnText}>Uygunsuz İlanı Bildir</Text>
+              </TouchableOpacity>
             )}
             {isOwner && item.status === 'reserved' && (
               <Button
@@ -246,6 +309,44 @@ export default function ItemDetailScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={reportModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReportModalVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>İlanı Bildir</Text>
+            <Text style={styles.modalSub}>
+              Lütfen bu ilanı neden bildirmek istediğinizi seçin:
+            </Text>
+            <View style={styles.modalReasons}>
+              {REPORT_REASONS.map(reason => (
+                <TouchableOpacity
+                  key={reason}
+                  disabled={reporting}
+                  onPress={() => void handleReportReason(reason)}
+                  style={styles.reasonItem}
+                >
+                  <Text style={styles.reasonText}>{reason}</Text>
+                  <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Button
+              variant="outline"
+              size="md"
+              fullWidth
+              disabled={reporting}
+              onPress={() => setReportModalVisible(false)}
+            >
+              Vazgeç
+            </Button>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -375,4 +476,75 @@ const styles = StyleSheet.create({
   },
   actions: { gap: 12, paddingTop: 4 },
   loadingImage: { height: 260, backgroundColor: '#e2e8f0' },
+  categoryTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    backgroundColor: '#f0fdfa',
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  categoryTagText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#0f766e',
+  },
+  reportBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 12,
+    backgroundColor: '#fef2f2',
+    borderWidth: 1,
+    borderColor: '#fecaca',
+  },
+  reportBtnText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#b91c1c',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(15,23,42,0.5)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  modalCard: {
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    padding: 20,
+    gap: 12,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#0f172a',
+    fontFamily: 'SourceSans3_700Bold',
+  },
+  modalSub: {
+    fontSize: 13,
+    color: '#64748b',
+    fontFamily: 'SourceSans3_400Regular',
+  },
+  modalReasons: { gap: 8 },
+  reasonItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#f8fafc',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+  },
+  reasonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1e293b',
+  },
 });

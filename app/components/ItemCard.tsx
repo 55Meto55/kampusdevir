@@ -70,9 +70,17 @@ export const ItemCard = ({
           {item.description}
         </Text>
 
-        <View style={styles.pickupPill}>
-          <Ionicons name="location" size={14} color="#0d47a1" />
-          <Text style={styles.pickupText}>{item.pickup_point}</Text>
+        <View style={styles.metaPillsRow}>
+          <View style={styles.pickupPill}>
+            <Ionicons name="location" size={14} color="#0d47a1" />
+            <Text style={styles.pickupText}>{item.pickup_point}</Text>
+          </View>
+          {item.category ? (
+            <View style={styles.categoryPill}>
+              <Ionicons name="pricetag-outline" size={13} color="#0f766e" />
+              <Text style={styles.categoryText}>{item.category}</Text>
+            </View>
+          ) : null}
         </View>
 
         <View style={styles.divider} />
@@ -191,6 +199,11 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     fontFamily: 'SourceSans3_400Regular',
   },
+  metaPillsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
   pickupPill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -205,6 +218,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
     color: '#0d47a1',
+    fontFamily: 'SourceSans3_600SemiBold',
+  },
+  categoryPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    backgroundColor: '#f0fdfa',
+    paddingHorizontal: 9,
+    paddingVertical: 5,
+    borderRadius: 10,
+  },
+  categoryText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#0f766e',
     fontFamily: 'SourceSans3_600SemiBold',
   },
   divider: {

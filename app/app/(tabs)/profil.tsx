@@ -50,7 +50,7 @@ const QUICK_DEPARTMENTS = [
 ];
 
 export default function ProfileScreen() {
-  const { user, updateProfile, refreshUser, logout } = useAuth();
+  const { user, updateProfile, refreshUser, logout, deleteAccount } = useAuth();
   const { drafts, publishDraft, deleteDraft, isConnected } = useDrafts();
   const { items: myItems, refetch: refetchItems } = useMyItems();
 
@@ -187,7 +187,7 @@ export default function ProfileScreen() {
 
   const handleAboutInfo = () => {
     Alert.alert(
-      'KampüsDevir v1.0.4',
+      'KampüsDevir v1.0.5',
       'Üniversite öğrencileri arasında ders kitabı, not ve ekipmanların güvenli şekilde ücretsiz paylaşılmasını veya takas edilmesini sağlayan kampüs dayanışma platformu.',
       [
         {
@@ -198,6 +198,41 @@ export default function ProfileScreen() {
             ),
         },
         { text: 'Kapat', style: 'cancel' },
+      ]
+    );
+  };
+
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Hesabı Kalıcı Olarak Sil (KVKK)',
+      'Hesabınız, paylaştığınız tüm ilanlar, talepler ve sohbet geçmişiniz kalıcı olarak silinecektir. Bu işlem geri alınamaz.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        {
+          text: 'Devam Et',
+          style: 'destructive',
+          onPress: () => {
+            Alert.alert(
+              'Son Onay',
+              'Hesabınızı kalıcı olarak silmek istediğinizden kesinlikle emin misiniz?',
+              [
+                { text: 'İptal', style: 'cancel' },
+                {
+                  text: 'Evet, Hesabımı Sil',
+                  style: 'destructive',
+                  onPress: async () => {
+                    try {
+                      await deleteAccount();
+                      Alert.alert('Hesap Silindi', 'Tüm verileriniz KVKK kapsamında kalıcı olarak silindi.');
+                    } catch (e: any) {
+                      Alert.alert('Hata', e?.message || 'Hesap silinemedi. Lütfen tekrar deneyin.');
+                    }
+                  },
+                },
+              ]
+            );
+          },
+        },
       ]
     );
   };
@@ -543,9 +578,15 @@ export default function ProfileScreen() {
             onPress={handleSecurityInfo}
           />
           <SettingsRow
+            icon="document-text-outline"
+            title="KVKK & Topluluk Kuralları"
+            subtitle="Kişisel verilerin korunması ve kampüs kuralları"
+            onPress={() => router.push('/kvkk')}
+          />
+          <SettingsRow
             icon="information-circle-outline"
             title="Uygulama Hakkında"
-            subtitle="KampüsDevir v1.0.4 • Gizlilik Politikası"
+            subtitle="KampüsDevir v1.0.5 • Gizlilik Politikası"
             onPress={handleAboutInfo}
           />
           <TouchableOpacity onPress={handleLogout} style={styles.logoutButton} activeOpacity={0.8}>
@@ -553,6 +594,12 @@ export default function ProfileScreen() {
               <Ionicons name="log-out-outline" size={20} color={Colors.danger} />
             </View>
             <Text style={styles.logoutText}>Hesaptan Çıkış Yap</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={handleDeleteAccount} style={styles.logoutButton} activeOpacity={0.8}>
+            <View style={styles.logoutIconBox}>
+              <Ionicons name="trash-outline" size={20} color={Colors.danger} />
+            </View>
+            <Text style={styles.logoutText}>Hesabımı Kalıcı Olarak Sil (KVKK)</Text>
           </TouchableOpacity>
         </Card>
 

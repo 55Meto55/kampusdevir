@@ -24,7 +24,14 @@ import { draftsRepo } from '@/lib/db';
 import { Input } from '@/components/Input';
 import { Button } from '@/components/Button';
 import { Card, CardSection } from '@/components/Card';
-import { SHARE_TYPES, PICKUP_POINTS, type ShareType, type PickupPoint } from '@/constants';
+import {
+  SHARE_TYPES,
+  PICKUP_POINTS,
+  ITEM_CATEGORIES,
+  type ShareType,
+  type PickupPoint,
+  type ItemCategory,
+} from '@/constants';
 import { Colors } from '@/constants/Colors';
 
 export default function ShareScreen() {
@@ -38,6 +45,7 @@ export default function ShareScreen() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [category, setCategory] = useState<ItemCategory>('Ders Kitabı');
   const [shareType, setShareType] = useState<ShareType>('free');
   const [pickupPoint, setPickupPoint] = useState<PickupPoint>(defaultPickup);
   const [imageUri, setImageUri] = useState<string | undefined>(undefined);
@@ -177,6 +185,7 @@ export default function ShareScreen() {
           owner_id: user.id,
           title: title.trim(),
           description: description.trim(),
+          category,
           share_type: shareType,
           status: 'available',
           pickup_point: pickupPoint,
@@ -193,6 +202,7 @@ export default function ShareScreen() {
 
       setTitle('');
       setDescription('');
+      setCategory('Ders Kitabı');
       setShareType('free');
       setPickupPoint(defaultPickup);
       setImageUri(undefined);
@@ -360,6 +370,32 @@ export default function ShareScreen() {
                 numberOfLines={4}
                 leftIcon="document-text-outline"
               />
+            </CardSection>
+
+            <CardSection divider>
+              <Text style={styles.sectionLabel}>Kategori *</Text>
+              <View style={styles.pickupGrid}>
+                {ITEM_CATEGORIES.map(cat => {
+                  const selected = category === cat;
+                  return (
+                    <TouchableOpacity
+                      key={cat}
+                      onPress={() => setCategory(cat)}
+                      style={[styles.pickupChip, selected && styles.pickupChipActive]}
+                      activeOpacity={0.85}
+                    >
+                      <Ionicons
+                        name={selected ? 'pricetag' : 'pricetag-outline'}
+                        size={14}
+                        color={selected ? '#ffffff' : Colors.primary}
+                      />
+                      <Text style={[styles.pickupLabel, selected && styles.pickupLabelActive]}>
+                        {cat}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
             </CardSection>
 
             <CardSection divider>
