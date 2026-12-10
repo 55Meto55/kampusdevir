@@ -1,6 +1,6 @@
-import type { ShareType, ItemStatus, RequestStatus, PickupPoint } from '../constants';
+import type { ShareType, ItemStatus, RequestStatus, PickupPoint, ItemCategory } from '../constants';
 
-export type { ShareType, ItemStatus, RequestStatus, PickupPoint };
+export type { ShareType, ItemStatus, RequestStatus, PickupPoint, ItemCategory };
 
 export interface User {
   id: number;
@@ -12,6 +12,7 @@ export interface User {
   class_year?: string | null;
   preferred_pickup?: string | null;
   bio?: string | null;
+  expo_push_token?: string | null;
   trust_score: number;
   created_at: string;
   updated_at: string;
@@ -20,6 +21,7 @@ export interface User {
 export interface Item {
   id: number;
   owner_id: number;
+  category?: string;
   title: string;
   description: string;
   share_type: ShareType;
@@ -42,6 +44,15 @@ export interface Request {
   updated_at: string;
   item?: Item;
   requester?: User;
+}
+
+export interface ChatMessage {
+  id: number;
+  request_id: number;
+  sender_id: number;
+  body: string;
+  created_at: string;
+  sender?: Pick<User, 'id' | 'display_name' | 'avatar_uri'>;
 }
 
 export interface Draft {
@@ -74,11 +85,14 @@ export type RootStackParamList = {
   auth: undefined;
   '(tabs)': undefined;
   'item/[id]': { id: string };
+  'item/[id]/edit': { id: string };
+  'sohbet/[requestId]': { requestId: string };
   paylas: undefined;
   profil: undefined;
   hareketler: undefined;
   bildirimler: undefined;
   yardim: undefined;
+  kvkk: undefined;
 };
 
 export type TabParamList = {

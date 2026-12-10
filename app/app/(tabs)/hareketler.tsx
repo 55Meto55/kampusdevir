@@ -282,6 +282,16 @@ const RequestCard = ({ request, isOwner, onAction }: RequestCardProps) => {
 
       <CardSection divider>
         <View style={styles.actions}>
+          {(status === 'pending' || status === 'accepted') && (
+            <Button
+              variant="secondary"
+              size="sm"
+              onPress={() => router.push(`/sohbet/${request.id}`)}
+              leftIcon={<Ionicons name="chatbubble-ellipses-outline" size={15} color={Colors.primary} />}
+            >
+              Sohbet / Buluşma
+            </Button>
+          )}
           {canAccept && (
             <Button variant="primary" size="sm" onPress={() => onAction(request, 'accept')}>
               Talebi Onayla

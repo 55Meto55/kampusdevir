@@ -9,6 +9,27 @@ export const PICKUP_POINTS = [
 
 export type PickupPoint = (typeof PICKUP_POINTS)[number];
 
+export const ITEM_CATEGORIES = [
+  'Ders Kitabı',
+  'Ders Notu',
+  'Elektronik',
+  'Çizim Ekipmanı',
+  'Laboratuvar',
+  'Yurt & Yaşam',
+  'Diğer',
+] as const;
+
+export type ItemCategory = (typeof ITEM_CATEGORIES)[number];
+
+export const REPORT_REASONS = [
+  'Ücretli satış / ticari ilan',
+  'Uygunsuz veya kırıcı içerik',
+  'Sahte / yanıltıcı ilan',
+  'Spam veya mükerrer ilan',
+] as const;
+
+export type ReportReason = (typeof REPORT_REASONS)[number];
+
 export const SHARE_TYPES = ['free', 'swap'] as const;
 export type ShareType = (typeof SHARE_TYPES)[number];
 

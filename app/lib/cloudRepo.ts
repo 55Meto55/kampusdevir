@@ -1,5 +1,6 @@
 import { supabase, uploadMediaIfLocal } from '@/lib/supabase';
-import type { User, Item, Request } from '@/types';
+import { sendPushNotificationToUser } from '@/lib/notifications';
+import type { User, Item, Request, ChatMessage } from '@/types';
 
 export type ItemWithOwner = Item & { owner: User };
 export type RequestWithRelations = Request & {
@@ -128,6 +129,18 @@ export const cloudUsersRepo = {
     if (error) throw new Error(error.message);
     return updated as User;
   },
+
+  async savePushToken(userId: number, expoPushToken: string): Promise<void> {
+    await supabase
+      .from('kd_users')
+      .update({ expo_push_token: expoPushToken, updated_at: new Date().toISOString() })
+      .eq('id', userId);
+  },
+
+  async deleteMyAccount(): Promise<void> {
+    const { error } = await supabase.rpc('kd_delete_my_account');
+    if (error) throw new Error(error.message);
+  },
 };
 
 export const cloudItemsRepo = {
@@ -139,6 +152,7 @@ export const cloudItemsRepo = {
       .from('kd_items')
       .insert({
         owner_id: data.owner_id,
+        category: data.category || 'Diğer',
         title: data.title,
         description: data.description,
         share_type: data.share_type,
@@ -207,11 +221,15 @@ export const cloudItemsRepo = {
 
   async update(
     itemId: number,
-    data: Partial<Pick<Item, 'title' | 'description' | 'share_type' | 'pickup_point' | 'image_uri'>>
+    data: Partial<
+      Pick<Item, 'category' | 'title' | 'description' | 'share_type' | 'pickup_point' | 'image_uri'>
+    >
   ): Promise<void> {
     const updates: Record<string, unknown> = { ...data, updated_at: new Date().toISOString() };
     if (data.image_uri !== undefined) {
-      updates.image_uri = await uploadMediaIfLocal(data.image_uri, 'items');
+      updates.image_uri = data.image_uri
+        ? await uploadMediaIfLocal(data.image_uri, 'items')
+        : null;
     }
 
     const { error } = await supabase.from('kd_items').update(updates).eq('id', itemId);
@@ -244,13 +262,39 @@ export const cloudRequestsRepo = {
       }
       throw new Error(error.message);
     }
+
+    const item = await cloudItemsRepo.findById(itemId);
+    if (item?.owner_id) {
+      void sendPushNotificationToUser(
+        item.owner_id,
+        'Yeni İlan Talebi!',
+        `"${item.title}" ilanınız için yeni bir öğrenci talebi geldi.`,
+        { type: 'new_request', requestId: data.id, itemId }
+      );
+    }
+
     return data.id as number;
+  },
+
+  async findById(requestId: number): Promise<RequestWithRelations | null> {
+    const { data, error } = await supabase
+      .from('kd_requests')
+      .select(
+        '*, item:kd_items!inner(*, owner:kd_users!owner_id(*)), requester:kd_users!requester_id(*)'
+      )
+      .eq('id', requestId)
+      .maybeSingle();
+
+    if (error) throw new Error(error.message);
+    return data as RequestWithRelations | null;
   },
 
   async findByRequester(requesterId: number): Promise<RequestWithRelations[]> {
     const { data, error } = await supabase
       .from('kd_requests')
-      .select('*, item:kd_items!inner(*, owner:kd_users!owner_id(*)), requester:kd_users!requester_id(*)')
+      .select(
+        '*, item:kd_items!inner(*, owner:kd_users!owner_id(*)), requester:kd_users!requester_id(*)'
+      )
       .eq('requester_id', requesterId)
       .order('created_at', { ascending: false });
 
@@ -261,7 +305,9 @@ export const cloudRequestsRepo = {
   async findReceivedByOwner(ownerId: number): Promise<RequestWithRelations[]> {
     const { data, error } = await supabase
       .from('kd_requests')
-      .select('*, item:kd_items!inner(*, owner:kd_users!owner_id(*)), requester:kd_users!requester_id(*)')
+      .select(
+        '*, item:kd_items!inner(*, owner:kd_users!owner_id(*)), requester:kd_users!requester_id(*)'
+      )
       .eq('item.owner_id', ownerId)
       .order('created_at', { ascending: false });
 
@@ -272,6 +318,16 @@ export const cloudRequestsRepo = {
   async accept(requestId: number): Promise<void> {
     const { error } = await supabase.rpc('kd_accept_request', { p_request_id: requestId });
     if (error) throw new Error(error.message);
+
+    const req = await this.findById(requestId);
+    if (req?.requester_id) {
+      void sendPushNotificationToUser(
+        req.requester_id,
+        'Talebiniz Onaylandı!',
+        `"${req.item.title}" sizin için ayrıldı. Sohbetten buluşma saatini belirleyebilirsiniz.`,
+        { type: 'request_accepted', requestId }
+      );
+    }
   },
 
   async confirmDelivery(requestId: number): Promise<void> {
@@ -282,5 +338,75 @@ export const cloudRequestsRepo = {
   async cancel(requestId: number): Promise<void> {
     const { error } = await supabase.rpc('kd_cancel_request', { p_request_id: requestId });
     if (error) throw new Error(error.message);
+  },
+};
+
+export const cloudMessagesRepo = {
+  async listByRequest(requestId: number): Promise<ChatMessage[]> {
+    const { data, error } = await supabase
+      .from('kd_messages')
+      .select('*, sender:kd_users!sender_id(id, display_name, avatar_uri)')
+      .eq('request_id', requestId)
+      .order('created_at', { ascending: true });
+
+    if (error) throw new Error(error.message);
+    return (data || []) as ChatMessage[];
+  },
+
+  async send(
+    requestId: number,
+    senderId: number,
+    body: string,
+    targetUserId?: number,
+    itemTitle?: string
+  ): Promise<ChatMessage> {
+    const clean = body.trim();
+    if (!clean) throw new Error('Mesaj boş olamaz.');
+
+    const { data, error } = await supabase
+      .from('kd_messages')
+      .insert({
+        request_id: requestId,
+        sender_id: senderId,
+        body: clean,
+      })
+      .select('*, sender:kd_users!sender_id(id, display_name, avatar_uri)')
+      .single();
+
+    if (error) throw new Error(error.message);
+
+    if (targetUserId) {
+      void sendPushNotificationToUser(
+        targetUserId,
+        itemTitle ? `Mesaj: ${itemTitle}` : 'Yeni Buluşma Mesajı',
+        clean,
+        { type: 'new_message', requestId }
+      );
+    }
+
+    return data as ChatMessage;
+  },
+};
+
+export const cloudReportsRepo = {
+  async reportItem(
+    itemId: number,
+    reporterId: number,
+    reason: string,
+    details?: string
+  ): Promise<void> {
+    const { error } = await supabase.from('kd_reports').insert({
+      item_id: itemId,
+      reporter_id: reporterId,
+      reason,
+      details: details?.trim() || null,
+    });
+
+    if (error) {
+      if (error.code === '23505') {
+        throw new Error('Bu ilanı daha önce bildirdiniz. İnceleme sırasındadır.');
+      }
+      throw new Error(error.message);
+    }
   },
 };

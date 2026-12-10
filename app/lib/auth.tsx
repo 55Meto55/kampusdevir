@@ -6,6 +6,7 @@ import * as Linking from 'expo-linking';
 import { initDatabase } from '@/lib/db';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
 import { cloudUsersRepo } from '@/lib/cloudRepo';
+import { registerForPushNotificationsAsync } from '@/lib/notifications';
 import type { User, AuthState } from '@/types';
 import { EDU_TR_REGEX, OTP_LENGTH } from '@/constants';
 
@@ -26,6 +27,7 @@ interface AuthContextType extends AuthState {
     otp: string
   ) => Promise<{ success: boolean; error?: string }>;
   logout: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
   updateProfile: (
     data: Partial<
       Pick<
@@ -143,6 +145,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const profile = await cloudUsersRepo.ensureProfile(authUid, email, displayName);
         setState({ user: profile, isAuthenticated: true, isLoading: false });
+        void registerForPushNotificationsAsync().then(token => {
+          if (token && token !== profile.expo_push_token) {
+            void cloudUsersRepo.savePushToken(profile.id, token);
+          }
+        });
         if (navigateToTabs) {
           router.replace('/(tabs)');
         }
@@ -325,6 +332,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     router.replace('/auth');
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    await cloudUsersRepo.deleteMyAccount();
+    await supabase.auth.signOut();
+    setState({ user: null, isAuthenticated: false, isLoading: false });
+    router.replace('/auth');
+  }, []);
+
   const updateProfile = useCallback(
     async (
       data: Partial<
@@ -351,7 +365,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ...state, sendOTP, login, register, logout, updateProfile, refreshUser }}
+      value={{
+        ...state,
+        sendOTP,
+        login,
+        register,
+        logout,
+        deleteAccount,
+        updateProfile,
+        refreshUser,
+      }}
     >
       {children}
     </AuthContext.Provider>
