@@ -21,7 +21,7 @@ import { useRequests } from '@/hooks/useRequests';
 import { cloudItemsRepo, cloudReportsRepo } from '@/lib/cloudRepo';
 import { Card, CardSection } from '@/components/Card';
 import { Button } from '@/components/Button';
-import { StatusBadge, ShareTypeBadge, TrustScoreBadge } from '@/components/Badge';
+import { StatusBadge, ShareTypeBadge, CompositeTrustBadge } from '@/components/Badge';
 import { REPORT_REASONS } from '@/constants';
 import { Colors } from '@/constants/Colors';
 import { formatRelativeTime } from '@/lib/utils';
@@ -233,7 +233,14 @@ export default function ItemDetailScreen() {
                       : item.owner?.university_domain || '.edu.tr doğrulamalı'}
                   </Text>
                 </View>
-                <TrustScoreBadge score={item.owner?.trust_score || 100} />
+              </View>
+              <View style={{ marginTop: 10 }}>
+                <CompositeTrustBadge
+                  eduEmail={item.owner?.edu_email}
+                  trustScore={item.owner?.trust_score ?? 100}
+                  completedDeliveries={item.owner?.completed_deliveries ?? 0}
+                  openReportsCount={item.owner?.open_reports_count ?? 0}
+                />
               </View>
               {item.owner?.bio ? <Text style={styles.ownerBio}>“{item.owner.bio}”</Text> : null}
             </CardSection>

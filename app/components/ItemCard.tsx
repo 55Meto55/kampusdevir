@@ -4,14 +4,17 @@ import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { Card } from './Card';
-import { StatusBadge, ShareTypeBadge } from './Badge';
+import { StatusBadge, ShareTypeBadge, CompositeTrustBadge } from './Badge';
 import type { Item } from '@/types';
 
 interface ItemCardProps {
   item: Item & {
     owner: {
+      edu_email?: string | null;
       display_name: string;
       trust_score: number;
+      completed_deliveries?: number;
+      open_reports_count?: number;
       avatar_uri?: string | null;
       department?: string | null;
       class_year?: string | null;
@@ -106,12 +109,15 @@ export const ItemCard = ({
               ) : null}
             </View>
           </View>
-
-          <View style={styles.trustPill}>
-            <Ionicons name="shield-checkmark" size={13} color="#2e7d32" />
-            <Text style={styles.trustScore}>{item.owner?.trust_score ?? 100}</Text>
-          </View>
         </View>
+
+        <CompositeTrustBadge
+          eduEmail={item.owner?.edu_email}
+          trustScore={item.owner?.trust_score ?? 100}
+          completedDeliveries={item.owner?.completed_deliveries ?? 0}
+          openReportsCount={item.owner?.open_reports_count ?? 0}
+          compact
+        />
 
         {showRequestButton && item.status === 'available' && (
           <TouchableOpacity

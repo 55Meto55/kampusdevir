@@ -23,7 +23,7 @@ import { useMyItems } from '@/hooks/useItems';
 import { Card, CardSection } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { Input } from '@/components/Input';
-import { StatusBadge, ShareTypeBadge } from '@/components/Badge';
+import { StatusBadge, ShareTypeBadge, CompositeTrustBadge } from '@/components/Badge';
 import { PICKUP_POINTS } from '@/constants';
 import { Colors } from '@/constants/Colors';
 import { formatRelativeTime } from '@/lib/utils';
@@ -187,7 +187,7 @@ export default function ProfileScreen() {
 
   const handleAboutInfo = () => {
     Alert.alert(
-      'KampüsDevir v1.0.5',
+      'KampüsDevir v1.0.6',
       'Üniversite öğrencileri arasında ders kitabı, not ve ekipmanların güvenli şekilde ücretsiz paylaşılmasını veya takas edilmesini sağlayan kampüs dayanışma platformu.',
       [
         {
@@ -320,8 +320,8 @@ export default function ProfileScreen() {
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statBox}>
-              <Text style={styles.statNumber}>{drafts.length}</Text>
-              <Text style={styles.statLabel}>Taslak</Text>
+              <Text style={styles.statNumber}>{user?.completed_deliveries ?? 0}</Text>
+              <Text style={styles.statLabel}>Teslim</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statBox}>
@@ -329,6 +329,14 @@ export default function ProfileScreen() {
               <Text style={styles.statLabel}>Güven Puanı</Text>
             </View>
           </View>
+
+          <CompositeTrustBadge
+            eduEmail={user?.edu_email}
+            trustScore={user?.trust_score ?? 100}
+            completedDeliveries={user?.completed_deliveries ?? 0}
+            openReportsCount={user?.open_reports_count ?? 0}
+            compact
+          />
 
           {!editing && (
             <TouchableOpacity
@@ -586,7 +594,7 @@ export default function ProfileScreen() {
           <SettingsRow
             icon="information-circle-outline"
             title="Uygulama Hakkında"
-            subtitle="KampüsDevir v1.0.5 • Gizlilik Politikası"
+            subtitle="KampüsDevir v1.0.6 • Gizlilik Politikası"
             onPress={handleAboutInfo}
           />
           <TouchableOpacity onPress={handleLogout} style={styles.logoutButton} activeOpacity={0.8}>
