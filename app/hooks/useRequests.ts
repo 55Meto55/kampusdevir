@@ -66,16 +66,16 @@ export function useRequests() {
 
   const confirmDelivery = useCallback(
     async (requestId: number) => {
-      await cloudRequestsRepo.confirmDelivery(requestId);
+      await cloudRequestsRepo.confirmDelivery(requestId, user?.id);
       await Promise.all([loadRequests(), refreshUser()]);
     },
-    [loadRequests, refreshUser]
+    [user, loadRequests, refreshUser]
   );
 
   const cancelRequest = useCallback(
-    async (requestId: number, _isOwner: boolean) => {
+    async (requestId: number, isOwner: boolean) => {
       if (!user) return;
-      await cloudRequestsRepo.cancel(requestId);
+      await cloudRequestsRepo.cancel(requestId, user.id, isOwner);
       await Promise.all([loadRequests(), refreshUser()]);
     },
     [user, loadRequests, refreshUser]

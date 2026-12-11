@@ -130,6 +130,30 @@ export default function RequestChatScreen() {
     }
   };
 
+  const handlePickupArrival = async () => {
+    if (!user || !request || sending || !canSend) return;
+    setSending(true);
+    try {
+      const sent = await cloudMessagesRepo.sendPickupArrival(
+        reqId,
+        user.id,
+        user.display_name || 'Öğrenci',
+        request.item.pickup_point,
+        request.item.title,
+        otherUser?.id
+      );
+      setMessages(prev => (prev.some(m => m.id === sent.id) ? prev : [...prev, sent]));
+      Alert.alert(
+        'Teslim Noktası Bildirildi 📍',
+        `${otherUser?.display_name || 'Karşı taraf'} için "${request.item.pickup_point}" konumunda beklediğinize dair anlık bildirim gönderildi.`
+      );
+    } catch (e: any) {
+      Alert.alert('Hata', e?.message || 'Teslim noktası bildirimi gönderilemedi.');
+    } finally {
+      setSending(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* Top Bar */}
@@ -152,12 +176,23 @@ export default function RequestChatScreen() {
         </View>
       </View>
 
-      {/* Safety Hint */}
+      {/* Safety Hint & Pickup Arrival Action */}
       <View style={styles.safetyStrip}>
         <Ionicons name="information-circle-outline" size={16} color={Colors.primary} />
         <Text style={styles.safetyText}>
           Telefon numarası paylaşmadan kampüs içi teslim saatini belirleyin.
         </Text>
+        {canSend && (
+          <TouchableOpacity
+            onPress={() => void handlePickupArrival()}
+            disabled={sending}
+            style={styles.arrivalBtn}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="location" size={14} color="#ffffff" />
+            <Text style={styles.arrivalBtnText}>Noktadayım</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       <KeyboardAvoidingView
@@ -330,6 +365,21 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#1e3a8a',
     fontFamily: 'SourceSans3_400Regular',
+  },
+  arrivalBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#0f766e',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  arrivalBtnText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '700',
+    fontFamily: 'SourceSans3_700Bold',
   },
   listContent: {
     padding: 16,

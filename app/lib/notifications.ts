@@ -79,3 +79,37 @@ export async function sendPushNotificationToUser(
     // Push failure should never break primary user action
   }
 }
+
+export function subscribeToNotificationNavigation(
+  onNavigate: (path: string) => void
+): () => void {
+  const resolveTarget = (data: Record<string, unknown> | undefined): string | null => {
+    if (!data) return null;
+    const type = String(data.type || '');
+    const requestId = data.requestId;
+    if (
+      requestId &&
+      (type === 'new_message' || type === 'request_accepted' || type === 'pickup_arrival')
+    ) {
+      return `/sohbet/${requestId}`;
+    }
+    if (
+      type === 'new_request' ||
+      type === 'request_rejected' ||
+      type === 'request_cancelled' ||
+      type === 'delivery_confirmed' ||
+      type === 'delivery_completed'
+    ) {
+      return '/(tabs)/hareketler';
+    }
+    return null;
+  };
+
+  const sub = Notifications.addNotificationResponseReceivedListener(response => {
+    const data = response.notification.request.content.data as Record<string, unknown> | undefined;
+    const target = resolveTarget(data);
+    if (target) onNavigate(target);
+  });
+
+  return () => sub.remove();
+}

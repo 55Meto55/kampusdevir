@@ -1,6 +1,6 @@
-import { supabase, uploadMediaIfLocal } from '@/lib/supabase';
+import { supabase, uploadMediaIfLocal, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
 import { sendPushNotificationToUser } from '@/lib/notifications';
-import type { User, Item, Request, ChatMessage } from '@/types';
+import type { User, Item, Request, ChatMessage, VisualMatchResult } from '@/types';
 
 export type ItemWithOwner = Item & { owner: User };
 export type RequestWithRelations = Request & {
@@ -330,14 +330,60 @@ export const cloudRequestsRepo = {
     }
   },
 
-  async confirmDelivery(requestId: number): Promise<void> {
+  async confirmDelivery(requestId: number, actorUserId?: number): Promise<void> {
+    const before = await this.findById(requestId);
     const { error } = await supabase.rpc('kd_confirm_delivery', { p_request_id: requestId });
     if (error) throw new Error(error.message);
+
+    const after = await this.findById(requestId);
+    const ref = after || before;
+    if (!ref) return;
+
+    const targetUserId =
+      actorUserId && actorUserId === ref.item.owner_id ? ref.requester_id : ref.item.owner_id;
+
+    if (after?.status === 'completed') {
+      void sendPushNotificationToUser(
+        targetUserId,
+        'Teslimat Tamamlandı! 🎉',
+        `"${ref.item.title}" teslimatı her iki tarafça onaylandı. Güven puanınız ve teslim rozetiniz güncellendi.`,
+        { type: 'delivery_completed', requestId }
+      );
+    } else {
+      void sendPushNotificationToUser(
+        targetUserId,
+        'Teslim Onayı Bekleniyor',
+        `"${ref.item.title}" için karşı taraf teslimi onayladı. Hareketler ekranından siz de onaylayabilirsiniz.`,
+        { type: 'delivery_confirmed', requestId }
+      );
+    }
   },
 
-  async cancel(requestId: number): Promise<void> {
+  async cancel(requestId: number, actorUserId?: number, isOwner?: boolean): Promise<void> {
+    const req = await this.findById(requestId);
     const { error } = await supabase.rpc('kd_cancel_request', { p_request_id: requestId });
     if (error) throw new Error(error.message);
+
+    if (!req) return;
+    const ownerCancelled =
+      isOwner !== undefined ? isOwner : actorUserId === req.item.owner_id;
+    const targetUserId = ownerCancelled ? req.requester_id : req.item.owner_id;
+
+    if (ownerCancelled) {
+      void sendPushNotificationToUser(
+        targetUserId,
+        'Talebiniz Reddedildi',
+        `"${req.item.title}" için gönderdiğiniz talep ilan sahibi tarafından reddedildi veya iptal edildi.`,
+        { type: 'request_rejected', requestId }
+      );
+    } else {
+      void sendPushNotificationToUser(
+        targetUserId,
+        'Talep İptal Edildi',
+        `"${req.item.title}" için gelen talep talep eden öğrenci tarafından iptal edildi.`,
+        { type: 'request_cancelled', requestId }
+      );
+    }
   },
 };
 
@@ -385,6 +431,87 @@ export const cloudMessagesRepo = {
     }
 
     return data as ChatMessage;
+  },
+
+  async sendPickupArrival(
+    requestId: number,
+    senderId: number,
+    senderName: string,
+    pickupPoint: string,
+    itemTitle: string,
+    targetUserId?: number
+  ): Promise<ChatMessage> {
+    const body = `📍 ${pickupPoint} teslim noktasındayım, seni bekliyorum!`;
+    const { data, error } = await supabase
+      .from('kd_messages')
+      .insert({
+        request_id: requestId,
+        sender_id: senderId,
+        body,
+      })
+      .select('*, sender:kd_users!sender_id(id, display_name, avatar_uri)')
+      .single();
+
+    if (error) throw new Error(error.message);
+
+    if (targetUserId) {
+      void sendPushNotificationToUser(
+        targetUserId,
+        `📍 Teslim Noktası Bildirimi`,
+        `${senderName} şu an ${pickupPoint} noktasında seni bekliyor (${itemTitle}).`,
+        { type: 'pickup_arrival', requestId }
+      );
+    }
+
+    return data as ChatMessage;
+  },
+};
+
+export const cloudVisualSearchRepo = {
+  async findSimilarByImage(
+    localImageUri: string,
+    excludeOwnerId?: number
+  ): Promise<{
+    uploadedUrl: string;
+    totalScanned: number;
+    matches: VisualMatchResult[];
+  }> {
+    const uploadedUrl = await uploadMediaIfLocal(localImageUri, 'visual-search');
+    if (!uploadedUrl) {
+      throw new Error('Görsel Supabase Storage üzerine yüklenemedi.');
+    }
+
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session?.access_token) {
+      throw new Error('Görsel arama için oturum gerekli.');
+    }
+
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/kd-image-match`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        imageUrl: uploadedUrl,
+        excludeOwnerId,
+        limit: 8,
+      }),
+    });
+
+    const json = await res.json();
+    if (!res.ok || !json?.ok) {
+      throw new Error(json?.error || 'Görsel benzerlik analizi başarısız oldu.');
+    }
+
+    return {
+      uploadedUrl,
+      totalScanned: Number(json.totalScanned || 0),
+      matches: (json.matches || []) as VisualMatchResult[],
+    };
   },
 };
 
