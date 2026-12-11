@@ -119,7 +119,7 @@ export default function DiscoverScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* Search Box */}
+      {/* Search Box + Visual Camera Search */}
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
           <Ionicons name="search-outline" size={19} color="#64748b" />
@@ -136,6 +136,14 @@ export default function DiscoverScreen() {
             </TouchableOpacity>
           )}
         </View>
+        <TouchableOpacity
+          onPress={() => router.push('/gorsel-ara')}
+          style={styles.visualSearchBtn}
+          activeOpacity={0.85}
+          accessibilityLabel="Görselden Benzer İlan Ara"
+        >
+          <Ionicons name="camera-outline" size={21} color="#ffffff" />
+        </TouchableOpacity>
       </View>
 
       {/* Filters */}
@@ -312,10 +320,14 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   searchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     paddingHorizontal: 16,
     paddingBottom: 10,
   },
   searchBox: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#ffffff',
@@ -325,6 +337,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     height: 46,
     gap: 8,
+  },
+  visualSearchBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    backgroundColor: Colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
   },
   searchInput: {
     flex: 1,

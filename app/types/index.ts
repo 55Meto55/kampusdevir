@@ -14,6 +14,8 @@ export interface User {
   bio?: string | null;
   expo_push_token?: string | null;
   trust_score: number;
+  completed_deliveries?: number;
+  open_reports_count?: number;
   created_at: string;
   updated_at: string;
 }
@@ -80,6 +82,12 @@ export interface OTPState {
   expiresAt: number;
 }
 
+export interface VisualMatchResult {
+  item: Item & { owner: User };
+  similarity: number;
+  reason: string;
+}
+
 export type RootStackParamList = {
   index: undefined;
   auth: undefined;
@@ -87,6 +95,7 @@ export type RootStackParamList = {
   'item/[id]': { id: string };
   'item/[id]/edit': { id: string };
   'sohbet/[requestId]': { requestId: string };
+  'gorsel-ara': undefined;
   paylas: undefined;
   profil: undefined;
   hareketler: undefined;

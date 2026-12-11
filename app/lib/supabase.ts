@@ -33,7 +33,7 @@ AppState.addEventListener('change', (state: AppStateStatus) => {
  */
 export async function uploadMediaIfLocal(
   uri: string | undefined,
-  folder: 'items' | 'avatars' = 'items'
+  folder: 'items' | 'avatars' | 'visual-search' = 'items'
 ): Promise<string | undefined> {
   if (!uri) return undefined;
   if (uri.startsWith('http://') || uri.startsWith('https://')) {
