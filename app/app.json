@@ -2,7 +2,7 @@
   "expo": {
     "name": "KampüsDevir",
     "slug": "kampusdevir",
-    "version": "1.0.7",
+    "version": "1.0.8",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -51,7 +51,7 @@
       [
         "react-native-google-mobile-ads",
         {
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "androidAppId": "ca-app-pub-8588411837529501~2220819599",
           "iosAppId": "ca-app-pub-3940256099942544~1458002511"
         }
       ]
@@ -68,7 +68,7 @@
     "owner": "55Meto55"
   },
   "react-native-google-mobile-ads": {
-    "android_app_id": "ca-app-pub-3940256099942544~3347511713",
+    "android_app_id": "ca-app-pub-8588411837529501~2220819599",
     "ios_app_id": "ca-app-pub-3940256099942544~1458002511"
   }
 }

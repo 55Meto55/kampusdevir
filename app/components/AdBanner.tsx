@@ -6,10 +6,10 @@ import mobileAds, { BannerAd, BannerAdSize, TestIds } from 'react-native-google-
 
 let adsInitialized = false;
 
-const AD_UNIT_ID =
-  !__DEV__ && process.env.EXPO_PUBLIC_ADMOB_BANNER_ID
-    ? process.env.EXPO_PUBLIC_ADMOB_BANNER_ID
-    : TestIds.ADAPTIVE_BANNER;
+const PROD_BANNER_UNIT_ID =
+  process.env.EXPO_PUBLIC_ADMOB_BANNER_ID || 'ca-app-pub-8588411837529501/8680230829';
+
+const AD_UNIT_ID = __DEV__ ? TestIds.ADAPTIVE_BANNER : PROD_BANNER_UNIT_ID;
 
 export function AdBanner() {
   const [hidden, setHidden] = useState(false);
