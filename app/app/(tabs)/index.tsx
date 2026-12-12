@@ -19,6 +19,7 @@ import { useRequests } from '@/hooks/useRequests';
 import { useAuth } from '@/lib/auth';
 import { FilterChips } from '@/components/FilterChips';
 import { ItemCard } from '@/components/ItemCard';
+import { AdBanner } from '@/components/AdBanner';
 import { type ShareType, type PickupPoint } from '@/constants';
 import { Colors } from '@/constants/Colors';
 
@@ -224,6 +225,8 @@ export default function DiscoverScreen() {
           ) : null
         }
       />
+
+      <AdBanner />
     </SafeAreaView>
   );
 }

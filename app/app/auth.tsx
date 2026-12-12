@@ -345,6 +345,7 @@ export default function AuthScreen() {
             <Text style={styles.footerNote}>
               KampüsDevir kapalı devre güvenlik politikası gereği yalnızca .edu.tr uzantılı kurumsal
               üniversite e-posta adreslerine gönderilen gerçek 6 haneli OTP kodu ile giriş yapılır.
+              {'\n\n'}Pala Stüdyo tarafından geliştirildi
             </Text>
           </ScrollView>
         </KeyboardAvoidingView>

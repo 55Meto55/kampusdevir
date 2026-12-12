@@ -33,6 +33,7 @@ export default function Index() {
           <FeatureItem icon="swap-horizontal" text="Ücretsiz veya Takas" />
           <FeatureItem icon="star" text="Güven puanı sistemi" />
         </View>
+        <Text style={styles.studioTag}>Pala Stüdyo</Text>
       </View>
     </LinearGradient>
   );
@@ -55,4 +56,13 @@ const styles = StyleSheet.create({
   featureItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   featureIcon: { width: 28 },
   featureText: { fontSize: 15, color: '#fff', fontFamily: 'SourceSans3_500Medium' },
+  studioTag: {
+    marginTop: 36,
+    fontSize: 13,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: 'rgba(255,255,255,0.8)',
+    fontFamily: 'SourceSans3_700Bold',
+  },
 });

@@ -22,6 +22,7 @@ import { cloudItemsRepo, cloudReportsRepo } from '@/lib/cloudRepo';
 import { Card, CardSection } from '@/components/Card';
 import { Button } from '@/components/Button';
 import { StatusBadge, ShareTypeBadge, CompositeTrustBadge } from '@/components/Badge';
+import { AdBanner } from '@/components/AdBanner';
 import { REPORT_REASONS } from '@/constants';
 import { Colors } from '@/constants/Colors';
 import { formatRelativeTime } from '@/lib/utils';
@@ -316,6 +317,8 @@ export default function ItemDetailScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <AdBanner />
 
       <Modal
         visible={reportModalVisible}
