@@ -345,8 +345,26 @@ export default function AuthScreen() {
             <Text style={styles.footerNote}>
               KampüsDevir kapalı devre güvenlik politikası gereği yalnızca .edu.tr uzantılı kurumsal
               üniversite e-posta adreslerine gönderilen gerçek 6 haneli OTP kodu ile giriş yapılır.
-              {'\n\n'}Pala Stüdyo tarafından geliştirildi
             </Text>
+
+            {/* Decorated Pala Stüdyo Signature Badge */}
+            <View style={styles.studioSignatureWrap}>
+              <View style={styles.studioLine} />
+              <LinearGradient
+                colors={['rgba(255,255,255,0.22)', 'rgba(251,191,36,0.18)', 'rgba(255,255,255,0.14)']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.studioBadge}
+              >
+                <View style={styles.studioBadgeTopRow}>
+                  <Ionicons name="sparkles" size={14} color="#fde047" />
+                  <Text style={styles.studioBadgeTitle}>PALA STÜDYO</Text>
+                  <Ionicons name="sparkles" size={14} color="#fde047" />
+                </View>
+                <Text style={styles.studioBadgeSub}>Özgün Mobil Uygulama Tasarımı</Text>
+              </LinearGradient>
+              <View style={styles.studioLine} />
+            </View>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -407,6 +425,7 @@ const styles = StyleSheet.create({
   },
   stepBar: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
@@ -503,8 +522,10 @@ const styles = StyleSheet.create({
   },
   otpFooterRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
     paddingTop: 2,
   },
   resendLink: {
@@ -527,6 +548,7 @@ const styles = StyleSheet.create({
   },
   switchMode: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 6,
@@ -550,5 +572,51 @@ const styles = StyleSheet.create({
     fontFamily: 'SourceSans3_400Regular',
     lineHeight: 18,
     paddingHorizontal: 8,
+  },
+  studioSignatureWrap: {
+    marginTop: 18,
+    marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  studioLine: {
+    flex: 1,
+    height: 1,
+    maxWidth: 46,
+    backgroundColor: 'rgba(253, 224, 71, 0.45)',
+  },
+  studioBadge: {
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 999,
+    borderWidth: 1.2,
+    borderColor: 'rgba(253, 224, 71, 0.55)',
+    alignItems: 'center',
+    gap: 2,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.22,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  studioBadgeTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
+  studioBadgeTitle: {
+    fontSize: 13,
+    fontWeight: '800',
+    letterSpacing: 2.2,
+    color: '#ffffff',
+    fontFamily: 'SourceSans3_800ExtraBold',
+  },
+  studioBadgeSub: {
+    fontSize: 10,
+    letterSpacing: 0.6,
+    color: '#fef08a',
+    fontFamily: 'SourceSans3_600SemiBold',
   },
 });

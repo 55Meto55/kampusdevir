@@ -388,7 +388,14 @@ const styles = StyleSheet.create({
     fontFamily: 'SourceSans3_700Bold',
   },
   scrollContent: { paddingBottom: 48, gap: 16 },
-  imageContainer: { width: '100%', height: 260, position: 'relative' },
+  imageContainer: {
+    width: '100%',
+    aspectRatio: 4 / 3,
+    maxHeight: 320,
+    position: 'relative',
+    backgroundColor: '#e2e8f0',
+    overflow: 'hidden',
+  },
   image: { width: '100%', height: '100%' },
   fallbackHero: {
     width: '100%',
@@ -402,7 +409,10 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
   },
   content: { paddingHorizontal: 16, gap: 14 },
   title: {
@@ -459,6 +469,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    flexShrink: 0,
   },
   ownerAvatarImg: { width: '100%', height: '100%' },
   ownerAvatarPlaceholder: {
@@ -467,7 +478,7 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontFamily: 'SourceSans3_700Bold',
   },
-  ownerInfo: { flex: 1, gap: 2 },
+  ownerInfo: { flex: 1, minWidth: 0, gap: 2 },
   ownerName: {
     fontSize: 16,
     fontWeight: '700',
@@ -485,7 +496,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   actions: { gap: 12, paddingTop: 4 },
-  loadingImage: { height: 260, backgroundColor: '#e2e8f0' },
+  loadingImage: { width: '100%', aspectRatio: 4 / 3, maxHeight: 300, backgroundColor: '#e2e8f0' },
   categoryTag: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -76,12 +76,16 @@ export const ItemCard = ({
         <View style={styles.metaPillsRow}>
           <View style={styles.pickupPill}>
             <Ionicons name="location" size={14} color="#0d47a1" />
-            <Text style={styles.pickupText}>{item.pickup_point}</Text>
+            <Text style={styles.pickupText} numberOfLines={1}>
+              {item.pickup_point}
+            </Text>
           </View>
           {item.category ? (
             <View style={styles.categoryPill}>
               <Ionicons name="pricetag-outline" size={13} color="#0f766e" />
-              <Text style={styles.categoryText}>{item.category}</Text>
+              <Text style={styles.categoryText} numberOfLines={1}>
+                {item.category}
+              </Text>
             </View>
           ) : null}
         </View>
@@ -91,7 +95,11 @@ export const ItemCard = ({
         <View style={styles.ownerRow}>
           <View style={styles.ownerLeft}>
             {item.owner?.avatar_uri ? (
-              <Image source={{ uri: item.owner.avatar_uri }} style={styles.ownerAvatar} />
+              <Image
+                source={{ uri: item.owner.avatar_uri }}
+                style={styles.ownerAvatar}
+                resizeMode="cover"
+              />
             ) : (
               <View style={styles.ownerAvatarPlaceholder}>
                 <Text style={styles.ownerAvatarInitial}>{ownerInitial}</Text>
@@ -157,8 +165,10 @@ const styles = StyleSheet.create({
   imageContainer: {
     position: 'relative',
     width: '100%',
-    height: 188,
+    aspectRatio: 4 / 3,
+    maxHeight: 240,
     backgroundColor: '#e2e8f0',
+    overflow: 'hidden',
   },
   image: { width: '100%', height: '100%' },
   fallbackBanner: {
@@ -188,8 +198,10 @@ const styles = StyleSheet.create({
     left: 12,
     right: 12,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 8,
   },
   content: { padding: 16, gap: 10 },
   title: {
@@ -258,22 +270,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     flex: 1,
+    minWidth: 0,
   },
-  ownerAvatar: { width: 34, height: 34, borderRadius: 17 },
+  ownerAvatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#dbeafe',
+    overflow: 'hidden',
+    flexShrink: 0,
+  },
   ownerAvatarPlaceholder: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     backgroundColor: '#dbeafe',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   ownerAvatarInitial: {
     fontSize: 14,
     fontWeight: '700',
     color: '#0d47a1',
   },
-  ownerTextCol: { flex: 1 },
+  ownerTextCol: { flex: 1, minWidth: 0 },
   ownerName: {
     fontSize: 13,
     fontWeight: '700',

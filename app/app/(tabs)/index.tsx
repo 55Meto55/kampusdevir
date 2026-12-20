@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#edf2f7',
   },
-  skeletonImage: { height: 180, backgroundColor: '#e2e8f0' },
+  skeletonImage: { width: '100%', aspectRatio: 4 / 3, maxHeight: 220, backgroundColor: '#e2e8f0' },
   skeletonContent: { padding: 16, gap: 10 },
   skeletonLine: { height: 16, backgroundColor: '#e2e8f0', borderRadius: 8, width: '100%' },
   skeletonLineShort: { width: '60%' },

@@ -333,7 +333,8 @@ const styles = StyleSheet.create({
   imagePreview: {
     position: 'relative',
     width: '100%',
-    height: 200,
+    aspectRatio: 4 / 3,
+    maxHeight: 260,
     borderRadius: 14,
     overflow: 'hidden',
     backgroundColor: '#e2e8f0',

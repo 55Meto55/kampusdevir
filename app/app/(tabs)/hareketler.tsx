@@ -260,7 +260,9 @@ const RequestCard = ({ request, isOwner, onAction }: RequestCardProps) => {
               <StatusBadge status={getItemStatus()} />
               <View style={styles.pickupInline}>
                 <Ionicons name="location-outline" size={13} color="#64748b" />
-                <Text style={styles.pickupText}>{item.pickup_point}</Text>
+                <Text style={styles.pickupText} numberOfLines={1}>
+                  {item.pickup_point}
+                </Text>
               </View>
             </View>
             <Text style={styles.timeText}>{formatRelativeTime(request.created_at)}</Text>
@@ -272,7 +274,9 @@ const RequestCard = ({ request, isOwner, onAction }: RequestCardProps) => {
         <View style={styles.otherUser}>
           <Ionicons name="person-circle-outline" size={20} color={Colors.primary} />
           <Text style={styles.otherUserLabel}>{isOwner ? 'Talep Eden:' : 'İlan Sahibi:'}</Text>
-          <Text style={styles.otherUserName}>{otherUser?.display_name || 'Öğrenci'}</Text>
+          <Text style={styles.otherUserName} numberOfLines={1}>
+            {otherUser?.display_name || 'Öğrenci'}
+          </Text>
           <View style={styles.trustTag}>
             <Ionicons name="shield-checkmark" size={12} color="#2e7d32" />
             <Text style={styles.trustText}>{otherUser?.trust_score ?? 100}</Text>
@@ -448,34 +452,42 @@ const styles = StyleSheet.create({
     borderColor: '#e6edf5',
   },
   cardHeader: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  itemThumb: { width: 64, height: 64, borderRadius: 12, backgroundColor: '#e2e8f0' },
+  itemThumb: {
+    width: 72,
+    height: 72,
+    borderRadius: 14,
+    backgroundColor: '#e2e8f0',
+    flexShrink: 0,
+  },
   itemThumbPlaceholder: {
-    width: 64,
-    height: 64,
-    borderRadius: 12,
+    width: 72,
+    height: 72,
+    borderRadius: 14,
     backgroundColor: '#e0edff',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  itemDetails: { flex: 1, gap: 5 },
+  itemDetails: { flex: 1, minWidth: 0, gap: 6 },
   itemTitle: {
     fontSize: 15,
     fontWeight: '700',
     color: '#0f172a',
     fontFamily: 'SourceSans3_600SemiBold',
   },
-  itemMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  pickupInline: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  pickupText: { fontSize: 12, color: '#64748b', fontFamily: 'SourceSans3_400Regular' },
+  itemMeta: { flexDirection: 'row', alignItems: 'center', rowGap: 6, columnGap: 8, flexWrap: 'wrap' },
+  pickupInline: { flexDirection: 'row', alignItems: 'center', gap: 3, flexShrink: 1 },
+  pickupText: { fontSize: 12, color: '#64748b', fontFamily: 'SourceSans3_400Regular', flexShrink: 1 },
   timeText: { fontSize: 11, color: '#94a3b8', fontFamily: 'SourceSans3_400Regular' },
-  otherUser: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  otherUserLabel: { fontSize: 13, color: '#64748b', fontFamily: 'SourceSans3_400Regular' },
+  otherUser: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'nowrap' },
+  otherUserLabel: { fontSize: 13, color: '#64748b', fontFamily: 'SourceSans3_400Regular', flexShrink: 0 },
   otherUserName: {
     fontSize: 13,
     fontWeight: '700',
     color: '#1e293b',
     fontFamily: 'SourceSans3_600SemiBold',
     flex: 1,
+    minWidth: 0,
   },
   trustTag: {
     flexDirection: 'row',
@@ -485,9 +497,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
+    flexShrink: 0,
   },
   trustText: { fontSize: 12, fontWeight: '700', color: '#2e7d32' },
-  actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  actions: { flexDirection: 'row', alignItems: 'center', rowGap: 8, columnGap: 8, flexWrap: 'wrap' },
   completedChip: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -669,7 +669,7 @@ const DraftCard = ({
   <Card style={styles.draftCard}>
     <CardSection>
       <View style={styles.draftRow}>
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text style={styles.draftTitle} numberOfLines={1}>
             {draft.title || 'Başlıksız Taslak'}
           </Text>
@@ -678,7 +678,9 @@ const DraftCard = ({
           </Text>
           <View style={styles.draftMeta}>
             <ShareTypeBadge type={draft.share_type} />
-            <Text style={styles.myItemPickup}>{draft.pickup_point}</Text>
+            <Text style={styles.myItemPickup} numberOfLines={1}>
+              {draft.pickup_point}
+            </Text>
           </View>
         </View>
         <View style={styles.draftActions}>
@@ -714,9 +716,13 @@ const SettingsRow = ({
     <View style={styles.settingsIconBox}>
       <Ionicons name={icon as any} size={21} color={Colors.primary} />
     </View>
-    <View style={{ flex: 1, gap: 2 }}>
-      <Text style={styles.settingsTitle}>{title}</Text>
-      <Text style={styles.settingsSubtitle}>{subtitle}</Text>
+    <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+      <Text style={styles.settingsTitle} numberOfLines={1}>
+        {title}
+      </Text>
+      <Text style={styles.settingsSubtitle} numberOfLines={2}>
+        {subtitle}
+      </Text>
     </View>
     <Ionicons name="chevron-forward" size={20} color="#94a3b8" />
   </TouchableOpacity>
@@ -1045,16 +1051,23 @@ const styles = StyleSheet.create({
     borderColor: '#e6edf5',
   },
   myItemRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  myItemThumb: { width: 68, height: 68, borderRadius: 12, backgroundColor: '#e2e8f0' },
+  myItemThumb: {
+    width: 72,
+    height: 72,
+    borderRadius: 14,
+    backgroundColor: '#e2e8f0',
+    flexShrink: 0,
+  },
   myItemThumbFallback: {
-    width: 68,
-    height: 68,
-    borderRadius: 12,
+    width: 72,
+    height: 72,
+    borderRadius: 14,
     backgroundColor: '#e0edff',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
-  myItemInfo: { flex: 1, gap: 4 },
+  myItemInfo: { flex: 1, minWidth: 0, gap: 4 },
   myItemHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1066,10 +1079,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0f172a',
     flex: 1,
+    minWidth: 0,
   },
   myItemDesc: { fontSize: 13, color: '#64748b' },
-  myItemMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginTop: 2 },
-  myItemPickup: { fontSize: 12, color: '#64748b' },
+  myItemMeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    rowGap: 4,
+    columnGap: 8,
+    flexWrap: 'wrap',
+    marginTop: 2,
+  },
+  myItemPickup: { fontSize: 12, color: '#64748b', flexShrink: 1 },
   myItemTime: { fontSize: 11, color: '#94a3b8' },
   draftsList: { gap: 10 },
   draftCard: {
@@ -1081,8 +1102,8 @@ const styles = StyleSheet.create({
   draftRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   draftTitle: { fontSize: 15, fontWeight: '700', color: '#0f172a' },
   draftDesc: { fontSize: 13, color: '#64748b' },
-  draftMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
-  draftActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  draftMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  draftActions: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   deleteDraftBtn: {
     width: 36,
     height: 36,

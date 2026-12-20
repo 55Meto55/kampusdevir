@@ -33,7 +33,23 @@ export default function Index() {
           <FeatureItem icon="swap-horizontal" text="Ücretsiz veya Takas" />
           <FeatureItem icon="star" text="Güven puanı sistemi" />
         </View>
-        <Text style={styles.studioTag}>Pala Stüdyo</Text>
+        <View style={styles.studioSignatureWrap}>
+          <View style={styles.studioLine} />
+          <LinearGradient
+            colors={['rgba(255,255,255,0.22)', 'rgba(251,191,36,0.20)', 'rgba(255,255,255,0.14)']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.studioBadge}
+          >
+            <View style={styles.studioBadgeTopRow}>
+              <Ionicons name="sparkles" size={14} color="#fde047" />
+              <Text style={styles.studioTag}>PALA STÜDYO</Text>
+              <Ionicons name="sparkles" size={14} color="#fde047" />
+            </View>
+            <Text style={styles.studioSub}>Özgün Mobil Uygulama Tasarımı</Text>
+          </LinearGradient>
+          <View style={styles.studioLine} />
+        </View>
       </View>
     </LinearGradient>
   );
@@ -56,13 +72,43 @@ const styles = StyleSheet.create({
   featureItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   featureIcon: { width: 28 },
   featureText: { fontSize: 15, color: '#fff', fontFamily: 'SourceSans3_500Medium' },
+  studioSignatureWrap: {
+    marginTop: 34,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  studioLine: {
+    width: 34,
+    height: 1,
+    backgroundColor: 'rgba(253, 224, 71, 0.5)',
+  },
+  studioBadge: {
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 999,
+    borderWidth: 1.2,
+    borderColor: 'rgba(253, 224, 71, 0.55)',
+    alignItems: 'center',
+    gap: 2,
+  },
+  studioBadgeTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 7,
+  },
   studioTag: {
-    marginTop: 36,
     fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.8)',
-    fontFamily: 'SourceSans3_700Bold',
+    fontWeight: '800',
+    letterSpacing: 2.2,
+    color: '#ffffff',
+    fontFamily: 'SourceSans3_800ExtraBold',
+  },
+  studioSub: {
+    fontSize: 10,
+    letterSpacing: 0.6,
+    color: '#fef08a',
+    fontFamily: 'SourceSans3_600SemiBold',
   },
 });
