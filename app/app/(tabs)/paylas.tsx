@@ -617,7 +617,6 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     aspectRatio: 4 / 3,
-    maxHeight: 260,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#e2e8f0',

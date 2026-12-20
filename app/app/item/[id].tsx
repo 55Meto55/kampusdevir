@@ -391,7 +391,6 @@ const styles = StyleSheet.create({
   imageContainer: {
     width: '100%',
     aspectRatio: 4 / 3,
-    maxHeight: 320,
     position: 'relative',
     backgroundColor: '#e2e8f0',
     overflow: 'hidden',
@@ -496,7 +495,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   actions: { gap: 12, paddingTop: 4 },
-  loadingImage: { width: '100%', aspectRatio: 4 / 3, maxHeight: 300, backgroundColor: '#e2e8f0' },
+  loadingImage: { width: '100%', aspectRatio: 4 / 3, backgroundColor: '#e2e8f0' },
   categoryTag: {
     flexDirection: 'row',
     alignItems: 'center',

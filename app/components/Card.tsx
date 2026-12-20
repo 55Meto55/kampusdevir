@@ -30,7 +30,7 @@ export const Card = ({ children, style, onPress, elevation = 2, gradient = false
 
   if (onPress) {
     return (
-      <TouchableOpacity activeOpacity={0.95} onPress={onPress}>
+      <TouchableOpacity activeOpacity={0.95} onPress={onPress} style={styles.touchable}>
         {content}
       </TouchableOpacity>
     );
@@ -54,12 +54,21 @@ export const CardSection = ({ children, style, divider = false }: CardSectionPro
 );
 
 const styles = StyleSheet.create({
+  touchable: {
+    width: '100%',
+  },
   card: {
+    width: '100%',
     backgroundColor: '#fff',
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#f0f0f0',
   },
-  section: { gap: 8 },
-  divider: { borderBottomWidth: 1, borderBottomColor: '#f0f0f0', paddingBottom: 12 },
+  section: {
+    width: '100%',
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 8,
+  },
+  divider: { borderBottomWidth: 1, borderBottomColor: '#f0f0f0' },
 });
