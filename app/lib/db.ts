@@ -47,6 +47,8 @@ export function initDatabase() {
     CREATE TABLE IF NOT EXISTS drafts (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      client_draft_id TEXT,
+      category TEXT DEFAULT 'Diğer',
       title TEXT NOT NULL,
       description TEXT NOT NULL,
       share_type TEXT NOT NULL CHECK (share_type IN ('free', 'swap')),
@@ -64,6 +66,16 @@ export function initDatabase() {
     CREATE INDEX IF NOT EXISTS idx_requests_requester ON requests(requester_id);
     CREATE INDEX IF NOT EXISTS idx_drafts_user ON drafts(user_id);
   `);
+
+  // Safe schema evolution for existing local SQLite databases
+  const draftCols = db.getAllSync<{ name: string }>('PRAGMA table_info(drafts)');
+  const colNames = new Set(draftCols.map(c => c.name));
+  if (!colNames.has('client_draft_id')) {
+    db.execSync('ALTER TABLE drafts ADD COLUMN client_draft_id TEXT');
+  }
+  if (!colNames.has('category')) {
+    db.execSync("ALTER TABLE drafts ADD COLUMN category TEXT DEFAULT 'Diğer'");
+  }
 }
 
 export function getDatabase() {
@@ -226,10 +238,23 @@ export const requestsRepo = {
 
 export const draftsRepo = {
   create: (data: Omit<Draft, 'id' | 'created_at' | 'updated_at'>): number => {
+    const clientDraftId =
+      data.client_draft_id ||
+      `draft_${data.user_id}_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
     const result = db.runSync(
-      `INSERT INTO drafts (user_id, title, description, share_type, pickup_point, image_uri, pending_publish)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [data.user_id, data.title, data.description, data.share_type, data.pickup_point, data.image_uri || null, data.pending_publish ? 1 : 0]
+      `INSERT INTO drafts (user_id, client_draft_id, category, title, description, share_type, pickup_point, image_uri, pending_publish)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.user_id,
+        clientDraftId,
+        data.category || 'Diğer',
+        data.title,
+        data.description,
+        data.share_type,
+        data.pickup_point,
+        data.image_uri || null,
+        data.pending_publish ? 1 : 0,
+      ]
     );
     return result.lastInsertRowId;
   },
@@ -242,7 +267,15 @@ export const draftsRepo = {
     return db.getAllSync<Draft>('SELECT * FROM drafts WHERE user_id = ? AND pending_publish = 1', [userId]);
   },
 
-  update: (draftId: number, data: Partial<Pick<Draft, 'title' | 'description' | 'share_type' | 'pickup_point' | 'image_uri' | 'pending_publish'>>): void => {
+  update: (
+    draftId: number,
+    data: Partial<
+      Pick<
+        Draft,
+        'client_draft_id' | 'category' | 'title' | 'description' | 'share_type' | 'pickup_point' | 'image_uri' | 'pending_publish'
+      >
+    >
+  ): void => {
     const fields = Object.keys(data).map(k => `${k} = ?`).join(', ');
     const values = Object.values(data).map(v => (typeof v === 'boolean' ? (v ? 1 : 0) : v));
     if (fields) {

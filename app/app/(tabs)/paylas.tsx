@@ -68,6 +68,7 @@ export default function ShareScreen() {
         try {
           if (draftId) {
             await updateDraft(draftId, {
+              category,
               title,
               description,
               share_type: shareType,
@@ -76,6 +77,7 @@ export default function ShareScreen() {
             });
           } else if (user) {
             const id = await createDraft({
+              category,
               title,
               description,
               share_type: shareType,
@@ -156,6 +158,7 @@ export default function ShareScreen() {
       if (!isConnected) {
         if (draftId) {
           await updateDraft(draftId, {
+            category,
             title: title.trim(),
             description: description.trim(),
             share_type: shareType,
@@ -166,6 +169,7 @@ export default function ShareScreen() {
         } else {
           await draftsRepo.create({
             user_id: user.id,
+            category,
             title: title.trim(),
             description: description.trim(),
             share_type: shareType,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { draftsRepo } from '@/lib/db';
 import { cloudItemsRepo } from '@/lib/cloudRepo';
 import { useAuth } from '@/lib/auth';
@@ -12,6 +12,8 @@ export function useDrafts() {
   const [drafts, setDrafts] = useState<Draft[]>([]);
   const [loading, setLoading] = useState(true);
   const isConnected = useNetInfo().isConnected ?? true;
+  const isFlushingRef = useRef(false);
+  const publishingIdsRef = useRef<Set<number>>(new Set());
 
   const loadDrafts = useCallback(async () => {
     if (!user) {
@@ -35,7 +37,9 @@ export function useDrafts() {
   }, [loadDrafts]);
 
   const createDraft = useCallback(
-    async (data: Omit<Draft, 'id' | 'created_at' | 'updated_at' | 'user_id' | 'pending_publish'>) => {
+    async (
+      data: Omit<Draft, 'id' | 'created_at' | 'updated_at' | 'user_id' | 'pending_publish'>
+    ) => {
       if (!user) throw new Error('Kullanıcı bulunamadı');
       const id = draftsRepo.create({ ...data, user_id: user.id, pending_publish: !isConnected });
       await loadDrafts();
@@ -63,35 +67,58 @@ export function useDrafts() {
   const publishDraft = useCallback(
     async (draftId: number) => {
       if (!user) throw new Error('Kullanıcı bulunamadı');
-      const draft = draftsRepo.findByUser(user.id).find(d => d.id === draftId);
-      if (!draft) throw new Error('Taslak bulunamadı');
+      if (publishingIdsRef.current.has(draftId)) {
+        return null;
+      }
 
-      const itemId = await cloudItemsRepo.create({
-        owner_id: user.id,
-        title: draft.title,
-        description: draft.description,
-        share_type: draft.share_type,
-        status: 'available',
-        pickup_point: draft.pickup_point,
-        image_uri: draft.image_uri,
-      });
+      publishingIdsRef.current.add(draftId);
+      try {
+        const draft = draftsRepo.findByUser(user.id).find(d => d.id === draftId);
+        if (!draft) throw new Error('Taslak bulunamadı');
 
-      draftsRepo.delete(draftId);
-      await loadDrafts();
-      return itemId;
+        // Ensure a stable idempotency key is persisted before network upload
+        let clientDraftId = draft.client_draft_id;
+        if (!clientDraftId) {
+          clientDraftId = `draft_${user.id}_${draft.id}_${Date.now()}`;
+          draftsRepo.update(draft.id, { client_draft_id: clientDraftId });
+        }
+
+        const itemId = await cloudItemsRepo.create({
+          owner_id: user.id,
+          category: draft.category || 'Diğer',
+          title: draft.title,
+          description: draft.description,
+          share_type: draft.share_type,
+          status: 'available',
+          pickup_point: draft.pickup_point,
+          image_uri: draft.image_uri,
+          client_draft_id: clientDraftId,
+        });
+
+        draftsRepo.delete(draftId);
+        await loadDrafts();
+        return itemId;
+      } finally {
+        publishingIdsRef.current.delete(draftId);
+      }
     },
     [user, loadDrafts]
   );
 
   const flushPendingDrafts = useCallback(async () => {
-    if (!user || !isConnected) return;
-    const pending = draftsRepo.findPendingPublish(user.id);
-    for (const draft of pending) {
-      try {
-        await publishDraft(draft.id);
-      } catch (e) {
-        console.error('Pending draft publish failed:', e);
+    if (!user || !isConnected || isFlushingRef.current) return;
+    isFlushingRef.current = true;
+    try {
+      const pending = draftsRepo.findPendingPublish(user.id);
+      for (const draft of pending) {
+        try {
+          await publishDraft(draft.id);
+        } catch (e) {
+          console.error('Pending draft publish failed:', e);
+        }
       }
+    } finally {
+      isFlushingRef.current = false;
     }
   }, [user, isConnected, publishDraft]);
 

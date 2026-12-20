@@ -30,6 +30,7 @@ export interface Item {
   status: ItemStatus;
   pickup_point: PickupPoint;
   image_uri?: string;
+  client_draft_id?: string | null;
   created_at: string;
   updated_at: string;
   owner?: User;
@@ -60,6 +61,8 @@ export interface ChatMessage {
 export interface Draft {
   id: number;
   user_id: number;
+  client_draft_id?: string | null;
+  category?: string;
   title: string;
   description: string;
   share_type: ShareType;

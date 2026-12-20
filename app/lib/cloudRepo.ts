@@ -159,11 +159,26 @@ export const cloudItemsRepo = {
         status: data.status,
         pickup_point: data.pickup_point,
         image_uri: uploadedImageUri ?? null,
+        client_draft_id: data.client_draft_id ?? null,
       })
       .select('id')
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Idempotent offline sync: if this draft was already published before a crash/retry, return existing item ID
+      if (error.code === '23505' && data.client_draft_id) {
+        const { data: existing } = await supabase
+          .from('kd_items')
+          .select('id')
+          .eq('owner_id', data.owner_id)
+          .eq('client_draft_id', data.client_draft_id)
+          .maybeSingle();
+        if (existing?.id) {
+          return existing.id as number;
+        }
+      }
+      throw new Error(error.message);
+    }
     return inserted.id as number;
   },
 
