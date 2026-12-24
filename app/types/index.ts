@@ -110,6 +110,7 @@ export type RootStackParamList = {
 export type TabParamList = {
   index: undefined;
   paylas: undefined;
+  mesajlar: undefined;
   hareketler: undefined;
   profil: undefined;
 };

@@ -6,7 +6,10 @@ import * as Linking from 'expo-linking';
 import { initDatabase } from '@/lib/db';
 import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
 import { cloudUsersRepo } from '@/lib/cloudRepo';
-import { registerForPushNotificationsAsync } from '@/lib/notifications';
+import {
+  registerForPushNotificationsAsync,
+  startRealtimeMessageNotifications,
+} from '@/lib/notifications';
 import type { User, AuthState } from '@/types';
 import { EDU_TR_REGEX, OTP_LENGTH } from '@/constants';
 
@@ -243,6 +246,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       subscription.unsubscribe();
     };
   }, [handleDeepLink, syncProfileFromSession]);
+
+  // Listen for live incoming messages & requests and display real Android notifications
+  useEffect(() => {
+    if (!state.user?.id) return;
+    return startRealtimeMessageNotifications(state.user.id);
+  }, [state.user?.id]);
 
   const sendOTP = useCallback(async (email: string, displayName?: string): Promise<SendOtpResult> => {
     const normalizedEmail = email.trim().toLowerCase();

@@ -8,6 +8,17 @@ export type RequestWithRelations = Request & {
   requester: User;
 };
 
+export interface ConversationSummary {
+  requestId: number;
+  requestStatus: Request['status'];
+  item: Item & { owner: User };
+  otherUser: User;
+  isOwner: boolean;
+  lastMessage: ChatMessage | null;
+  messageCount: number;
+  lastActivityAt: string;
+}
+
 export const cloudUsersRepo = {
   async findByAuthUid(authUid: string): Promise<User | null> {
     const { data, error } = await supabase
@@ -403,6 +414,66 @@ export const cloudRequestsRepo = {
 };
 
 export const cloudMessagesRepo = {
+  async listConversations(userId: number): Promise<ConversationSummary[]> {
+    const [sent, received] = await Promise.all([
+      cloudRequestsRepo.findByRequester(userId),
+      cloudRequestsRepo.findReceivedByOwner(userId),
+    ]);
+
+    const byId = new Map<number, RequestWithRelations>();
+    for (const req of [...sent, ...received]) {
+      if (!byId.has(req.id)) byId.set(req.id, req);
+    }
+
+    const allRequests = Array.from(byId.values());
+    if (allRequests.length === 0) return [];
+
+    const requestIds = allRequests.map(r => r.id);
+    const { data: msgRows, error } = await supabase
+      .from('kd_messages')
+      .select('*, sender:kd_users!sender_id(id, display_name, avatar_uri)')
+      .in('request_id', requestIds)
+      .order('created_at', { ascending: false });
+
+    if (error) throw new Error(error.message);
+
+    const latestByReq = new Map<number, ChatMessage>();
+    const countByReq = new Map<number, number>();
+    for (const msg of (msgRows || []) as ChatMessage[]) {
+      countByReq.set(msg.request_id, (countByReq.get(msg.request_id) || 0) + 1);
+      if (!latestByReq.has(msg.request_id)) {
+        latestByReq.set(msg.request_id, msg);
+      }
+    }
+
+    const conversations: ConversationSummary[] = [];
+    for (const req of allRequests) {
+      const lastMessage = latestByReq.get(req.id) ?? null;
+      const messageCount = countByReq.get(req.id) ?? 0;
+      const isActive = req.status === 'pending' || req.status === 'accepted';
+      if (!isActive && messageCount === 0) continue;
+
+      const isOwner = req.item.owner_id === userId;
+      const otherUser = isOwner ? req.requester : req.item.owner;
+
+      conversations.push({
+        requestId: req.id,
+        requestStatus: req.status,
+        item: req.item,
+        otherUser,
+        isOwner,
+        lastMessage,
+        messageCount,
+        lastActivityAt: lastMessage?.created_at || req.updated_at || req.created_at,
+      });
+    }
+
+    conversations.sort(
+      (a, b) => new Date(b.lastActivityAt).getTime() - new Date(a.lastActivityAt).getTime()
+    );
+    return conversations;
+  },
+
   async listByRequest(requestId: number): Promise<ChatMessage[]> {
     const { data, error } = await supabase
       .from('kd_messages')

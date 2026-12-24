@@ -69,6 +69,8 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         to: token,
         sound: "default",
+        priority: "high",
+        channelId: "kampusdevir-default",
         title: String(title).slice(0, 100),
         body: String(body).slice(0, 240),
         data: data || {},

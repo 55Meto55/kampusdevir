@@ -9,6 +9,7 @@ import { Colors } from '@/constants/Colors';
 const TAB_ITEMS = [
   { route: 'index', title: 'Keşfet', activeIcon: 'compass' as const, inactiveIcon: 'compass-outline' as const },
   { route: 'paylas', title: 'Paylaş', activeIcon: 'add-circle' as const, inactiveIcon: 'add-circle-outline' as const },
+  { route: 'mesajlar', title: 'Mesajlar', activeIcon: 'chatbubbles' as const, inactiveIcon: 'chatbubbles-outline' as const },
   { route: 'hareketler', title: 'Hareketler', activeIcon: 'swap-horizontal' as const, inactiveIcon: 'swap-horizontal-outline' as const },
   { route: 'profil', title: 'Profil', activeIcon: 'person' as const, inactiveIcon: 'person-outline' as const },
 ];
