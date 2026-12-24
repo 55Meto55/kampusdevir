@@ -1,82 +1,73 @@
 ﻿# KampüsDevir
 
-> **Üniversite öğrencileri için `.edu.tr` e-posta doğrulamalı, kampüs içi güvenli eşya paylaşım ve takas uygulaması.**
+> **Üniversite öğrencileri için `.edu.tr` e-posta doğrulamalı, kampüs içi güvenli eşya paylaşım ve takas uygulaması.**  
+> **Google Play (Üretimde Yayında):** https://play.google.com/store/apps/details?id=com.mertcanpala.kampusdevir  
+> **Geliştirici Web Sitesi (`app-ads.txt`):** https://55meto55.github.io
 
 | Bilgi | Değer |
 |---|---|
-| **Öğrenci** | Mertcan Pala (`231903029`) |
-| **Ders** | Mobil Uygulama Geliştirme — Final Projesi (6 Hafta) |
-| **Uygulama Paketi** | `com.mertcanpala.kampusdevir` (`versionCode 6`, `v1.0.4`, `targetSdkVersion 36`) |
-| **GitHub Deposu** | https://github.com/55Meto55/kampusdevir |
-| **İstemci Yığını** | Expo SDK 52 · React Native 0.76.9 · TypeScript · Expo Router (Stack + 4 Sekme) |
-| **Bulut & Gerçek OTP** | Supabase PostgreSQL (RLS + RPC) · Supabase Storage · Edge Function (`kd-email-otp` Gmail SMTP + Vault) |
-| **Çevrimdışı Katman** | `expo-sqlite` (`drafts` tablosu ile çevrimdışı ilan taslağı + ağ geldiğinde otomatik bulut yayını) |
+| **Geliştirici** | Mertcan Pala (`231903029`) — **Pala Stüdyo** |
+| **Ders** | Mobil Uygulama Geliştirme — 6 Haftalık Final Projesi |
+| **Uygulama Paketi** | `com.mertcanpala.kampusdevir` (`v1.0.9`, `versionCode 13`, `targetSdkVersion 36`, 16 KB uyumlu) |
+| **İstemci Teknolojisi** | Expo SDK 53 · React Native 0.79.6 · React 19 · TypeScript · Expo Router 5 |
+| **Bulut & Kimlik Doğrulama** | Supabase PostgreSQL (RLS) · Supabase Storage · Edge Functions (`kd-email-otp`, `kd-image-match`, `kd-push-notify`) |
+| **Çevrimdışı Katman** | `expo-sqlite` (çevrimdışı ilan taslağı + `client_draft_id` idempotent otomatik senkron) |
+| **Gelir Modeli** | Google AdMob (`ANCHORED_ADAPTIVE_BANNER`) + IAB `app-ads.txt` |
 
 ---
 
-## 1. Problem Tanımı ve Kişisel Kısıt
+## 1. Çözülen Problem ve Kişisel Kısıt
 
-Dönem sonlarında ve mezuniyet dönemlerinde ders kitapları, spiralli ders notları, bilimsel hesap makineleri, çizim setleri ve laboratuvar önlükleri atıl kalırken; alt dönem öğrencileri yüksek ders materyali giderleriyle karşılaşmaktadır. Genel ikinci el uygulamalarında öğrenci kimliği doğrulaması yoktur ve ev adresi paylaşımı güvenlik riski doğurur.
+Dönem sonlarında ve mezuniyet süreçlerinde ders kitapları, spiralli ders notları, bilimsel hesap makineleri, çizim ekipmanları ve laboratuvar önlükleri atıl kalırken; alt dönem öğrencileri yüksek materyal maliyetleriyle karşılaşmaktadır. Açık ikinci el platformlarında kampüs doğrulaması yoktur ve ev adresi paylaşımı güvenlik riski doğurur.
 
-**KampüsDevir**, yalnızca kurumsal **`.edu.tr`** öğrenci e-postasına gönderilen **gerçek 6 haneli tek kullanımlık doğrulama kodu (SMTP OTP)** ile giriş yapılabilen kapalı devre bir kampüs dayanışma ağıdır:
-
-1. **Kişisel Kısıt — Gerçek `.edu.tr` E-Posta Doğrulama (`kd-email-otp`):**
-   - Katı alan adı kontrolü (`/^[a-z0-9._%+-]+@([a-z0-9-]+\.)+edu\.tr$/i`) ile `.edu.tr` dışı tüm uzantılar (`gmail.com` vb.) istemci ve sunucuda reddedilir.
-   - `supabase/functions/kd-email-otp` Edge Function kriptografik 6 haneli kod üretir, **HMAC-SHA256** özetiyle `kd_email_otps` tablosuna **5 dakika geçerlilik süresi**, **45 sn tekrar gönderme kilidi** ve **maksimum 5 deneme hakkı** ile yazar; gerçek SMTP üzerinden kurumsal öğrenci e-postasına anında iletir.
-2. **Kampüs Ortak Teslim Noktaları:** Ev/yurt adresi alanı yoktur; teslimatlar *Kütüphane Önü*, *Fakülte Girişi*, *Yemekhane Girişi*, *Derslikler Koridoru*, *Otobüs Durağı* veya *Spor Salonu* noktalarında yapılır.
-3. **Ücretsiz Hibe veya Eşya Takası:** Ticari satış ve ödeme bulunmaz.
-4. **Çift Taraflı Teslim Onayı & Güven Puanı:** Başlangıç puanı `100`’dür. Hem ilan sahibi hem talep eden öğrenci teslimatı onayladığında (`kd_confirm_delivery` RPC) işlem tamamlanır ve güven puanı güncellenir.
-5. **Kamera + Çevrimdışı Taslak:** `expo-image-picker` ile çekilen fotoğraflar Supabase Storage (`kampusdevir-media`) üzerine yüklenir; internet kesikken yazılan ilanlar yerel `expo-sqlite` taslaklarında saklanır.
+**KampüsDevir**, yalnızca kurumsal **`.edu.tr`** öğrenci e-postasına gönderilen **gerçek 6 haneli tek kullanımlık doğrulama kodu (SMTP OTP)** ile giriş yapılabilen kapalı devre bir kampüs dayanışma ağı sunar:
+- **Kişisel Kısıt — Gerçek `.edu.tr` E-Posta OTP:** Katı alan adı kontrolü (`*.edu.tr`), `kd-email-otp` Supabase Edge Function üzerinden Gmail SMTP gönderimi, HMAC-SHA256 hash saklama, 5 dk geçerlilik, 45 sn tekrar gönderme kilidi ve 5 hatalı deneme sınırı.
+- **Görselden Benzer İlan Arama (`visual-search`):** Kamera/galeriden seçilen ürün fotoğrafı `kd-image-match` Edge Function ile RGB renk histogramı (%45) + 4×4 uzamsal parlaklık (%30) + 64-bit algısal aHash (%25) üzerinden `kd_items.image_signature` önbelleğiyle karşılaştırılır.
+- **Güvenli Kampüs Teslim Noktaları:** Ev/yurt adresi alanı yoktur; teslimatlar *Kütüphane Önü*, *Fakülte Girişi*, *Yemekhane Girişi*, *Derslikler Koridoru* gibi ortak noktalarda yapılır.
+- **Çift Taraflı Teslim Onayı & Anti-Gaming Güven Puanı:** Her öğrenci `100` güven puanıyla başlar. `kd_confirm_delivery` RPC'si `FOR UPDATE` satır kilidi, `kd_trust_events` denetim tablosu, aynı kullanıcı çifti (A ↔ B) için **30 gün bekleme süresi** ve kullanıcı başına **24 saatte en fazla 3 ödüllü teslim (+15 puan)** tavanıyla puan şişirmeyi engeller.
+- **Çevrimdışı Taslak & Idempotent Senkron:** İnternet kesikken hazırlanan ilanlar yerel SQLite `drafts` tablosuna kararlı `client_draft_id` ile kaydedilir; bağlantı geldiğinde `isFlushingRef`/`publishingIdsRef` kilidi ve `uq_kd_items_owner_client_draft` kısıtıyla çift ilan oluşmadan buluta aktarılır.
 
 ---
 
-## 2. Proje Klasör Yapısı
+## 2. Mimari Yapı
 
 ```
-kampusdevir/
-├── app/                              # Expo SDK 52 mobil uygulama kökü
-│   ├── app/                          # Expo Router ekranları
-│   │   ├── _layout.tsx               # Ana Stack yönlendiricisi
-│   │   ├── index.tsx                 # Açılış ve oturum kontrolü
-│   │   ├── auth.tsx                  # 2 aşamalı gerçek .edu.tr OTP doğrulama ekranı
-│   │   ├── bildirimler.tsx           # Canlı talep/teslimat bildirim merkezi
-│   │   ├── yardim.tsx                # Kullanım rehberi ve SSS akordiyonu
-│   │   ├── item/[id].tsx             # İlan detay ve talep gönderme ekranı
-│   │   └── (tabs)/                   # Alt gezinme çubuğu (4 sekme)
-│   │       ├── index.tsx             # Keşfet vitrini (arama + tür/nokta filtreleri)
-│   │       ├── paylas.tsx            # Yeni ilan paylaşma (kamera/galeri + offline taslak)
-│   │       ├── hareketler.tsx        # Gelen/gönderilen talepler & çift taraflı teslim onayı
-│   │       └── profil.tsx            # Detaylı öğrenci profili, taslaklar ve ayarlar
-│   ├── components/                   # Özgün UI bileşen kütüphanesi (Button, Card, Input, Badge, FilterChips, ItemCard)
-│   ├── hooks/                        # useItems, useRequests, useDrafts
-│   ├── lib/                          # supabase.ts, cloudRepo.ts, auth.tsx, db.ts (offline sqlite)
-│   ├── constants/                    # Renk paleti (#0d47a1) ve sabitler
-│   └── types/                        # TypeScript veri modelleri
-├── supabase/functions/kd-email-otp/  # Gerçek SMTP .edu.tr OTP Edge Function
-├── design/                           # Tasarım sistemi ve prototipler
-└── docs/                             # Haftalık raporlar (MD + PDF), AI günlüğü, gizlilik politikası
+Mobil İstemci (Expo SDK 53 · React Native 0.79.6 · Expo Router 5)
+ ├── app/auth.tsx             ──► Supabase Edge Function (kd-email-otp + Gmail SMTP + Vault)
+ ├── app/(tabs)/index.tsx     ──► Keşfet Vitrini (Arama + Kategori/Tür/Teslim Noktası + 4:3 Kartlar)
+ ├── app/gorsel-ara.tsx       ──► Görselden Benzer İlan Arama (kd-image-match + image_signature cache)
+ ├── app/(tabs)/paylas.tsx    ──► Kamera/Galeri (Supabase Storage) + Idempotent Offline Taslak (expo-sqlite)
+ ├── app/(tabs)/hareketler.tsx──► Gelen/Gönderilen Talepler, Sohbet & Anti-Gaming Teslim Onayı (RPC)
+ ├── app/sohbet/[requestId].tsx─► Talep Bazlı Buluşma Sohbeti (kd_messages RLS + Expo Push)
+ ├── app/(tabs)/profil.tsx    ──► Detaylı Profil, Bileşik Güven Rozeti, İlanlarım, KVKK Hesap Silme
+ ├── app/bildirimler.tsx      ──► Canlı Talep/Teslimat Bildirimleri ve Tercihler
+ └── app/yardim.tsx           ──► Kullanım Rehberi ve SSS Akordiyonu
 ```
 
 ---
 
-## 3. Hızlı Başlangıç ve Komutlar
+## 3. Kurulum ve Çalıştırma
 
 ```bash
-git clone https://github.com/55Meto55/kampusdevir.git
-cd kampusdevir/app
-npm install
+cd app
+npm install --legacy-peer-deps
 npm run typecheck
 npm start
 ```
 
+- **Android Emülatör / Cihaz:** `npm run android`
+- **İmzalı Üretim AAB (`targetSdkVersion 36`, `NDK 27`, 16 KB hizalı):** `android/gradlew bundleRelease`
+
 ---
 
-## 4. Haftalık Raporlar ve Doğrulanabilir Kanıtlar
+## 4. Dokümantasyon ve 6 Haftalık Raporlar
 
-- [Hafta 1 Raporu](docs/hafta-1-rapor.md) · [Hafta-1-Rapor.pdf](docs/Hafta-1-Rapor.pdf)
-- [Hafta 2 Raporu](docs/hafta-2-rapor.md) · [Hafta-2-Rapor.pdf](docs/Hafta-2-Rapor.pdf)
-- [Hafta 3 Raporu](docs/hafta-3-rapor.md) · [Hafta-3-Rapor.pdf](docs/Hafta-3-Rapor.pdf)
-- [Hafta 4 Raporu — Gerçek `.edu.tr` OTP Kısıtı & AI Kod Sorgulama](docs/hafta-4-rapor.md) · [Hafta-4-Rapor.pdf](docs/Hafta-4-Rapor.pdf)
-- [AI Kullanım Günlüğü](docs/ai-gunlugu.md)
+- [Hafta 1 Raporu](docs/hafta-1-rapor.md) · [PDF](docs/Hafta-1-Rapor.pdf)
+- [Hafta 2 Raporu](docs/hafta-2-rapor.md) · [PDF](docs/Hafta-2-Rapor.pdf)
+- [Hafta 3 Raporu](docs/hafta-3-rapor.md) · [PDF](docs/Hafta-3-Rapor.pdf)
+- [Hafta 4 Raporu](docs/hafta-4-rapor.md) · [PDF](docs/Hafta-4-Rapor.pdf)
+- [Hafta 6 Kapanış Raporu (Final Paketi & Savunma)](docs/hafta-6-rapor.md) · [PDF](docs/Hafta-6-Rapor.pdf)
+- [AI Kullanım Günlüğü (38 Satır)](docs/ai-gunlugu.md)
 - [Mimari Diyagram](docs/mimari-diyagram.md)
-- [Gizlilik Politikası (Play Store URL)](docs/gizlilik-politikasi.md)
+- [Shneiderman HCI Analizi](docs/hci-shneiderman.md)
+- [Gizlilik Politikası](docs/gizlilik-politikasi.md)
