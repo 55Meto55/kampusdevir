@@ -2,9 +2,28 @@
 
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { SHARE_TYPES, PICKUP_POINTS, type ShareType, type PickupPoint } from '@/constants';
+import {
+  SHARE_TYPES,
+  PICKUP_POINTS,
+  ITEM_CATEGORIES,
+  type ShareType,
+  type PickupPoint,
+  type ItemCategory,
+} from '@/constants';
+
+export const CATEGORY_ICONS: Record<ItemCategory, string> = {
+  'Ders Kitabı': 'book-outline',
+  'Ders Notu': 'document-text-outline',
+  Elektronik: 'hardware-chip-outline',
+  'Çizim Ekipmanı': 'color-palette-outline',
+  Laboratuvar: 'flask-outline',
+  'Yurt & Yaşam': 'bed-outline',
+  Diğer: 'cube-outline',
+};
 
 interface FilterChipsProps {
+  selectedCategory?: ItemCategory | 'all';
+  onCategoryChange?: (category: ItemCategory | 'all') => void;
   selectedShareType?: ShareType | 'all';
   onShareTypeChange: (type: ShareType | 'all') => void;
   selectedPickupPoint?: PickupPoint | 'all';
@@ -13,14 +32,44 @@ interface FilterChipsProps {
 }
 
 export const FilterChips = ({
+  selectedCategory = 'all',
+  onCategoryChange,
   selectedShareType = 'all',
   onShareTypeChange,
   selectedPickupPoint = 'all',
   onPickupPointChange,
-  showPickupPoints = true,
+  showPickupPoints = false,
 }: FilterChipsProps) => {
   return (
     <View style={styles.container}>
+      {/* Categories Strip */}
+      {onCategoryChange && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContainer}
+        >
+          <FilterChip
+            label="Tüm Kategoriler"
+            selected={selectedCategory === 'all'}
+            onPress={() => onCategoryChange('all')}
+            icon="apps-outline"
+            tone="teal"
+          />
+          {ITEM_CATEGORIES.map(cat => (
+            <FilterChip
+              key={cat}
+              label={cat}
+              selected={selectedCategory === cat}
+              onPress={() => onCategoryChange(cat)}
+              icon={CATEGORY_ICONS[cat] || 'pricetag-outline'}
+              tone="teal"
+            />
+          ))}
+        </ScrollView>
+      )}
+
+      {/* Share Type Strip */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -78,36 +127,52 @@ interface FilterChipProps {
   onPress: () => void;
   icon: string;
   subtle?: boolean;
+  tone?: 'primary' | 'teal';
 }
 
-const FilterChip = ({ label, selected, onPress, icon, subtle = false }: FilterChipProps) => (
-  <TouchableOpacity
-    onPress={onPress}
-    style={[
-      styles.chip,
-      subtle && styles.chipSubtle,
-      selected && (subtle ? styles.chipSubtleSelected : styles.chipSelected),
-    ]}
-    activeOpacity={0.85}
-  >
-    <Ionicons
-      name={icon as any}
-      size={14}
-      color={selected ? (subtle ? '#0d47a1' : '#ffffff') : '#475569'}
-    />
-    <Text
+const FilterChip = ({
+  label,
+  selected,
+  onPress,
+  icon,
+  subtle = false,
+  tone = 'primary',
+}: FilterChipProps) => {
+  const isTeal = tone === 'teal';
+  return (
+    <TouchableOpacity
+      onPress={onPress}
       style={[
-        styles.chipLabel,
-        selected && (subtle ? styles.chipLabelSubtleSelected : styles.chipLabelSelected),
+        styles.chip,
+        subtle && styles.chipSubtle,
+        selected &&
+          (subtle
+            ? styles.chipSubtleSelected
+            : isTeal
+              ? styles.chipTealSelected
+              : styles.chipSelected),
       ]}
+      activeOpacity={0.85}
     >
-      {label}
-    </Text>
-  </TouchableOpacity>
-);
+      <Ionicons
+        name={icon as any}
+        size={14}
+        color={selected ? (subtle ? '#0d47a1' : '#ffffff') : isTeal ? '#0f766e' : '#475569'}
+      />
+      <Text
+        style={[
+          styles.chipLabel,
+          selected && (subtle ? styles.chipLabelSubtleSelected : styles.chipLabelSelected),
+        ]}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+};
 
 const styles = StyleSheet.create({
-  container: { gap: 10 },
+  container: { gap: 8 },
   chipsContainer: { gap: 8, paddingHorizontal: 16, paddingBottom: 2 },
   chip: {
     flexDirection: 'row',
@@ -117,12 +182,12 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: 1,
     borderColor: '#dce4ef',
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
   },
   chipSubtle: {
     backgroundColor: '#f8fafc',
-    paddingVertical: 7,
+    paddingVertical: 6,
     paddingHorizontal: 12,
   },
   chipSelected: {
@@ -130,6 +195,15 @@ const styles = StyleSheet.create({
     borderColor: '#0d47a1',
     elevation: 2,
     shadowColor: '#0d47a1',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  chipTealSelected: {
+    backgroundColor: '#0f766e',
+    borderColor: '#0f766e',
+    elevation: 2,
+    shadowColor: '#0f766e',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
