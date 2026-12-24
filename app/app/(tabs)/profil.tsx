@@ -187,7 +187,7 @@ export default function ProfileScreen() {
 
   const handleAboutInfo = () => {
     Alert.alert(
-      'KampüsDevir v1.0.9 — Pala Stüdyo',
+      'KampüsDevir v1.1.0 — Pala Stüdyo',
       'Pala Stüdyo tarafından geliştirilen; üniversite öğrencileri arasında ders kitabı, not ve ekipmanların güvenli şekilde ücretsiz paylaşılmasını veya takas edilmesini sağlayan kampüs dayanışma platformu.',
       [
         {
@@ -594,7 +594,7 @@ export default function ProfileScreen() {
           <SettingsRow
             icon="information-circle-outline"
             title="Uygulama Hakkında"
-            subtitle="KampüsDevir v1.0.9 • Pala Stüdyo • Gizlilik Politikası"
+            subtitle="KampüsDevir v1.1.0 • Pala Stüdyo • Gizlilik Politikası"
             onPress={handleAboutInfo}
           />
           <TouchableOpacity onPress={handleLogout} style={styles.logoutButton} activeOpacity={0.8}>
