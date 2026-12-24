@@ -34,21 +34,37 @@ export default function Index() {
           <FeatureItem icon="star" text="Güven puanı sistemi" />
         </View>
         <View style={styles.studioSignatureWrap}>
-          <View style={styles.studioLine} />
           <LinearGradient
-            colors={['rgba(255,255,255,0.22)', 'rgba(251,191,36,0.20)', 'rgba(255,255,255,0.14)']}
+            colors={['transparent', 'rgba(253,224,71,0.85)']}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={styles.studioWingLine}
+          />
+          <Text style={styles.studioDiamond}>◆</Text>
+          <LinearGradient
+            colors={['#fde047', '#f59e0b', '#fef08a', '#d97706']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.studioBadge}
+            style={styles.studioGoldRim}
           >
-            <View style={styles.studioBadgeTopRow}>
-              <Ionicons name="sparkles" size={14} color="#fde047" />
+            <LinearGradient
+              colors={['#061533', '#0d2e6e', '#061533']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.studioInnerCrest}
+            >
+              <Ionicons name="sparkles" size={15} color="#fde047" />
               <Text style={styles.studioTag}>PALA STÜDYO</Text>
-              <Ionicons name="sparkles" size={14} color="#fde047" />
-            </View>
-            <Text style={styles.studioSub}>Özgün Mobil Uygulama Tasarımı</Text>
+              <Ionicons name="sparkles" size={15} color="#fde047" />
+            </LinearGradient>
           </LinearGradient>
-          <View style={styles.studioLine} />
+          <Text style={styles.studioDiamond}>◆</Text>
+          <LinearGradient
+            colors={['rgba(253,224,71,0.85)', 'transparent']}
+            start={{ x: 0, y: 0.5 }}
+            end={{ x: 1, y: 0.5 }}
+            style={styles.studioWingLine}
+          />
         </View>
       </View>
     </LinearGradient>
@@ -73,42 +89,45 @@ const styles = StyleSheet.create({
   featureIcon: { width: 28 },
   featureText: { fontSize: 15, color: '#fff', fontFamily: 'SourceSans3_500Medium' },
   studioSignatureWrap: {
-    marginTop: 34,
+    marginTop: 36,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-  },
-  studioLine: {
-    width: 34,
-    height: 1,
-    backgroundColor: 'rgba(253, 224, 71, 0.5)',
-  },
-  studioBadge: {
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 999,
-    borderWidth: 1.2,
-    borderColor: 'rgba(253, 224, 71, 0.55)',
-    alignItems: 'center',
-    gap: 2,
-  },
-  studioBadgeTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 7,
   },
-  studioTag: {
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 2.2,
-    color: '#ffffff',
-    fontFamily: 'SourceSans3_800ExtraBold',
+  studioWingLine: {
+    width: 36,
+    height: 1.5,
   },
-  studioSub: {
-    fontSize: 10,
-    letterSpacing: 0.6,
-    color: '#fef08a',
-    fontFamily: 'SourceSans3_600SemiBold',
+  studioDiamond: {
+    fontSize: 9,
+    color: '#fde047',
+  },
+  studioGoldRim: {
+    padding: 1.8,
+    borderRadius: 999,
+    shadowColor: '#fbbf24',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+    elevation: 7,
+  },
+  studioInnerCrest: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  studioTag: {
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 3.4,
+    color: '#fef9c3',
+    fontFamily: 'SourceSans3_800ExtraBold',
+    textShadowColor: 'rgba(251, 191, 36, 0.75)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
   },
 });

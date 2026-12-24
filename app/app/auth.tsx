@@ -347,23 +347,39 @@ export default function AuthScreen() {
               üniversite e-posta adreslerine gönderilen gerçek 6 haneli OTP kodu ile giriş yapılır.
             </Text>
 
-            {/* Decorated Pala Stüdyo Signature Badge */}
+            {/* Luxury Gold-Rimmed Pala Stüdyo Emblem */}
             <View style={styles.studioSignatureWrap}>
-              <View style={styles.studioLine} />
               <LinearGradient
-                colors={['rgba(255,255,255,0.22)', 'rgba(251,191,36,0.18)', 'rgba(255,255,255,0.14)']}
+                colors={['transparent', 'rgba(253,224,71,0.85)']}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={styles.studioWingLine}
+              />
+              <Text style={styles.studioDiamond}>◆</Text>
+              <LinearGradient
+                colors={['#fde047', '#f59e0b', '#fef08a', '#d97706']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
-                style={styles.studioBadge}
+                style={styles.studioGoldRim}
               >
-                <View style={styles.studioBadgeTopRow}>
-                  <Ionicons name="sparkles" size={14} color="#fde047" />
+                <LinearGradient
+                  colors={['#061533', '#0d2e6e', '#061533']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.studioInnerCrest}
+                >
+                  <Ionicons name="sparkles" size={15} color="#fde047" />
                   <Text style={styles.studioBadgeTitle}>PALA STÜDYO</Text>
-                  <Ionicons name="sparkles" size={14} color="#fde047" />
-                </View>
-                <Text style={styles.studioBadgeSub}>Özgün Mobil Uygulama Tasarımı</Text>
+                  <Ionicons name="sparkles" size={15} color="#fde047" />
+                </LinearGradient>
               </LinearGradient>
-              <View style={styles.studioLine} />
+              <Text style={styles.studioDiamond}>◆</Text>
+              <LinearGradient
+                colors={['rgba(253,224,71,0.85)', 'transparent']}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                style={styles.studioWingLine}
+              />
             </View>
           </ScrollView>
         </KeyboardAvoidingView>
@@ -574,49 +590,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
   },
   studioSignatureWrap: {
-    marginTop: 18,
-    marginBottom: 8,
+    marginTop: 20,
+    marginBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-  },
-  studioLine: {
-    flex: 1,
-    height: 1,
-    maxWidth: 46,
-    backgroundColor: 'rgba(253, 224, 71, 0.45)',
-  },
-  studioBadge: {
-    paddingHorizontal: 18,
-    paddingVertical: 9,
-    borderRadius: 999,
-    borderWidth: 1.2,
-    borderColor: 'rgba(253, 224, 71, 0.55)',
-    alignItems: 'center',
-    gap: 2,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  studioBadgeTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
     gap: 7,
   },
-  studioBadgeTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    letterSpacing: 2.2,
-    color: '#ffffff',
-    fontFamily: 'SourceSans3_800ExtraBold',
+  studioWingLine: {
+    flex: 1,
+    maxWidth: 42,
+    height: 1.5,
   },
-  studioBadgeSub: {
-    fontSize: 10,
-    letterSpacing: 0.6,
-    color: '#fef08a',
-    fontFamily: 'SourceSans3_600SemiBold',
+  studioDiamond: {
+    fontSize: 9,
+    color: '#fde047',
+  },
+  studioGoldRim: {
+    padding: 1.8,
+    borderRadius: 999,
+    shadowColor: '#fbbf24',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.45,
+    shadowRadius: 10,
+    elevation: 7,
+  },
+  studioInnerCrest: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  studioBadgeTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 3.4,
+    color: '#fef9c3',
+    fontFamily: 'SourceSans3_800ExtraBold',
+    textShadowColor: 'rgba(251, 191, 36, 0.75)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
   },
 });
