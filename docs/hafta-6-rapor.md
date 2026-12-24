@@ -51,7 +51,7 @@ Kod donması öncesinde H5 geri bildirimlerindeki tüm teknik açıkları (güve
 - [x] **Play Console iç test, kapalı test ve ÜRETİM (bonus) ekran görüntüleri:** `docs/kanit/hafta4-play-kapali-test.png`, `docs/kanit/hafta6-play-uretim-onay.png`, `docs/kanit/hafta6-play-yayin-ozeti.png`
 - [x] **Mağaza sayfası ve pazarlama paketi:** Canlı Play Store sayfası, `play-store-gorseller/`, gizlilik politikası (`docs/gizlilik-politikasi.md`), AdMob + `https://55meto55.github.io/app-ads.txt`
 - [x] **6 haftalık raporların tamamı:** `docs/Hafta-1-Rapor.pdf` … `docs/Hafta-6-Rapor.pdf`
-- [ ] **Gerçek Android cihaz modeli SS'i:** *(Test telefonundan Ayarlar → Telefon Hakkında ekran görüntüsü `docs/kanit/h6-gercek-cihaz-modeli.png` olarak eklenecek)*
+- [x] **Gerçek Android cihaz (Xiaomi Redmi 13C) canlı ekran kanıtları:** `docs/kanit/hafta6-redmi13c-kesfet-1.jpg`, `docs/kanit/hafta6-redmi13c-kesfet-2.jpg` *(Ek: Ayarlar → Telefon Hakkında model ekranı SS'i final günü/öncesi eklenebilir)*
 
 ---
 

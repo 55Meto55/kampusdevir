@@ -96,7 +96,7 @@ def build_pdf():
         "[x] Play Console Kapalı Test + Üretim Erişimi Onayı + Canlı Yayın (IARC Live Rating aktif)",
         "[x] Mağaza sayfası, gizlilik politikası, AdMob reklam kimliği beyanı ve 55meto55.github.io/app-ads.txt",
         "[x] 6 haftalık raporların tamamı (Hafta-1-Rapor.pdf .. Hafta-6-Rapor.pdf)",
-        "[ ] Gerçek Android cihaz modeli SS'i (Ayarlar -> Telefon Hakkında görseli eklenecek)",
+        "[x] Gerçek Android cihaz canlı test kanıtları (Xiaomi Redmi 13C — Sayfa 4'te eklidir)",
     ]
     for item in checklist:
         pdf.set_x(pdf.l_margin)
@@ -209,6 +209,23 @@ def build_pdf():
         pdf.set_font("Arial", "B", 9)
         pdf.cell(0, 5.5, "Kanıt B — Google Play Console: Yayın Özeti (Üretim Tam Kullanıma Sunma & Reklam Kimliği)", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         pdf.image(str(img2), w=180)
+
+    # ===== SAYFA 4: GERÇEK ANDROID CİHAZ (XIAOMI REDMI 13C) CANLI KANITLARI =====
+    r1 = KANIT / "hafta6-redmi13c-kesfet-1.jpg"
+    r2 = KANIT / "hafta6-redmi13c-kesfet-2.jpg"
+    if r1.exists() or r2.exists():
+        pdf.add_page()
+        pdf.band("8. Gerçek Android Cihaz (Xiaomi Redmi 13C) Canlı Uygulama Kanıtları")
+        pdf.para(
+            "Test Cihazı: Xiaomi Redmi 13C (gerçek Android cihaz, Play Store üretim sürümü v1.0.9). "
+            "Solda: Keşfet ekranı, .edu.tr rozeti, kamera görsel arama kısayolu ve 4:3 tam genişlikli kart görseli. "
+            "Sağda: Bileşik Güven Rozeti (.edu.tr Onaylı + Puan + Teslim + Temiz) ve talep kilidi (Talep Gönderildi)."
+        )
+        y_top = pdf.get_y() + 2
+        if r1.exists():
+            pdf.image(str(r1), x=18, y=y_top, w=82)
+        if r2.exists():
+            pdf.image(str(r2), x=110, y=y_top, w=82)
 
     pdf.output(str(OUT))
     print(f"Generated: {OUT} ({OUT.stat().st_size} bytes)")
