@@ -4,7 +4,7 @@
 | --- | --- | --- | --- |
 | **Öğrenci** | Mertcan Pala | **No** | 231903029 |
 | **Proje** | KampüsDevir — Pala Stüdyo (`com.mertcanpala.kampusdevir`) | **Tarih** | 24.12.2026 |
-| **Final Sürümü** | `v1.0.9` (`versionCode 13`, `targetSdkVersion 36`, 16 KB uyumlu) | **GitHub** | https://github.com/55Meto55/kampusdevir |
+| **Final Sürümü** | `v1.1.0` (`versionCode 14`, `targetSdkVersion 36`, 16 KB uyumlu) | **GitHub** | https://github.com/55Meto55/kampusdevir |
 | **Google Play (Üretim)** | https://play.google.com/store/apps/details?id=com.mertcanpala.kampusdevir | **Web / `app-ads.txt`** | https://55meto55.github.io |
 
 ---
@@ -21,12 +21,20 @@ Kod donması öncesinde H5 geri bildirimlerindeki tüm teknik açıkları (güve
 - **Öne Çıkan Özellik — Görselden Benzer İlan Arama (`3f26023`):** `app/gorsel-ara.tsx` + `kd-image-match` Edge Function (RGB histogram %45 + 4×4 uzamsal parlaklık %30 + 64-bit aHash %25 + `kd_items.image_signature` önbelleği) canlıda çalışmaktadır.
 - **4:3 Görsel Oranları, Kart Taşması & Giriş Tasarımı (`c0f7de7`, `202c1d7`):** Keşfet, Hareketler ve Profil ekranlarındaki `800×600` (`4:3`) görsel kırpılma/sağ boşluk hataları ile `Card`/`CardSection` taşma hatası giderildi; giriş ekranına süslü **PALA STÜDYO** imza rozeti eklendi.
 - **16 KB Bellek Sayfası & API 36 Geçişi (`954f70b`):** Expo SDK 53 (`react-native 0.79.6`) + NDK `27.1.12297006` + `targetSdkVersion 36` ile `KampusDevir-v1.0.9-vc13-api36-16kb.aab` üretildi; `llvm-readelf` ile **16/16** `arm64-v8a/*.so` kütüphanesi `0x4000` (16 KB) olarak doğrulandı.
-- **AdMob `app-ads.txt` Yayını:** `https://55meto55.github.io/app-ads.txt` GitHub Pages kökünde yayına alındı (`HTTP 200`) ve Play Console geliştirici web sitesine bağlandı.
+- **İleri Seviye Güvenlik Sertleştirmesi — Sybil Risk Motoru, Özel Görsel Arama RLS & SMTP Koruması (`f08501f`):**
+  1. *Çoklu Hesap (Sybil) Koruması:* `kd_security_signals` tablosunda ham IP saklamadan tuzlu SHA-256 IP hash + `SecureStore` cihaz sinyali tutulur; `kd_confirm_delivery` içinde kampüs ortak Wi-Fi yanlış pozitifini önleyen çok sinyalli risk skoru (aynı cihaz `+70`, son 2 saatte aynı IP `+35`, `<5 dk` hızlı sahte işlem `+30`, `<24 saat` yeni hesap `+25`; eşik `>= 60` → `delivery_sybil_risk_cap`) çalıştırılır.
+  2. *Görsel Arama Fotoğraf Gizliliği:* `kampusdevir-visual-private` (`public = false`) özel Storage bucket ve `(storage.foldername(name))[1] = auth.uid()::text` RLS politikaları eklendi; `kd-image-match` v2 JWT ve klasör sahipliğini doğrulayıp görsel imzayı çıkardıktan hemen sonra geçici fotoğrafı depodan siler.
+  3. *SMTP Uygulama Şifresi Koruması:* Kaynak kodda ve GitHub'da sıfır açık şifre; `kd-email-otp` v2 önce sunucu ortam değişkenlerini (`SMTP_USER`/`SMTP_PASS`), yoksa yalnızca `service_role` yetkili (`REVOKE ALL FROM PUBLIC, anon, authenticated`) Supabase Vault'u okur ve hata yanıtlarında iç sunucu detayını gizler.
+- **Mesajlar Sekmesi, Anlık Bildirimler & Kategori/Filtreleme (`48c7539`, `5aab9ff`, `e8c3788`):** Tüm ilan sohbetlerini tek yerde toplayan `Mesajlar` sekmesi, `supabase_realtime` tabanlı anlık Android bildirimleri ve ikonlu kategori + Filtrele/Sırala penceresi Google Play Üretim (`v1.1.0`, `versionCode 14`) kanalında yayınlandı.
 
 ### Doğrulanabilir Gerçek GitHub Commit Tablosu (`55Meto55/kampusdevir`)
 
 | Commit SHA | Tarih | Gerçek Commit Mesajı | Doğrudan GitHub Bağlantısı |
 | --- | --- | --- | --- |
+| `f08501f` | 27.12.2026 | `feat(security): coklu hesap Sybil risk motoru, ozel gorsel arama Storage RLS ve SMTP env/Vault korumasi` | https://github.com/55Meto55/kampusdevir/commit/f08501f |
+| `e8c3788` | 24.12.2026 | `chore(release): v1.1.0 (versionCode 14) Mesajlar sekmesi, anlik bildirimler ve kategori/filtreleme guncellemesi` | https://github.com/55Meto55/kampusdevir/commit/e8c3788 |
+| `5aab9ff` | 24.12.2026 | `feat(discover-filters): ikonlu kategori cubugu ve gelismis Filtrele/Sirala penceresi` | https://github.com/55Meto55/kampusdevir/commit/5aab9ff |
+| `48c7539` | 24.12.2026 | `feat(messages-notifications): Mesajlar sekmesi ve Supabase Realtime anlik Android bildirimleri` | https://github.com/55Meto55/kampusdevir/commit/48c7539 |
 | `954f70b` | 22.12.2026 | `build(android-16kb): Expo SDK 53 + RN 0.79.6 + NDK 27 ile 16 KB bellek sayfasi uyumu (vc12)` | https://github.com/55Meto55/kampusdevir/commit/954f70b |
 | `2e6ce97` | 22.12.2026 | `chore(release): v1.0.9 (versionCode 11) Google Play Uretim surumu` | https://github.com/55Meto55/kampusdevir/commit/2e6ce97 |
 | `202c1d7` | 20.12.2026 | `fix(ui-layout): 4:3 gorsel orani sag bosluk, yatay kucuk resim kesilmesi ve kart tasma hatasi giderildi` | https://github.com/55Meto55/kampusdevir/commit/202c1d7 |

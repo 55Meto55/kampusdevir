@@ -74,8 +74,8 @@ def build_pdf():
     pdf.multi_cell(
         0,
         5.2,
-        "Öğrenci: Mertcan Pala (231903029)  |  Tarih: 24.12.2026  |  Stüdyo: Pala Stüdyo\n"
-        "Paket: com.mertcanpala.kampusdevir  |  Final Sürüm: v1.0.9 (versionCode 13, API 36, 16 KB uyumlu)\n"
+        "Öğrenci: Mertcan Pala (231903029)  |  Tarih: 27.12.2026  |  Stüdyo: Pala Stüdyo\n"
+        "Paket: com.mertcanpala.kampusdevir  |  Final Sürüm: v1.1.0 (versionCode 14, API 36, 16 KB uyumlu)\n"
         "GitHub: https://github.com/55Meto55/kampusdevir  |  Web: https://55meto55.github.io\n"
         "Google Play (Üretimde Yayında): https://play.google.com/store/apps/details?id=com.mertcanpala.kampusdevir",
         fill=True,
@@ -106,16 +106,16 @@ def build_pdf():
 
     pdf.band("2. Doğrulanabilir Gerçek GitHub Commit SHA ve Link Tablosu")
     commits = [
-        ("954f70b", "22.12", "build(android-16kb): Expo SDK 53 + RN 0.79.6 + NDK 27 ile 16 KB uyumu (vc12)"),
-        ("2e6ce97", "22.12", "chore(release): v1.0.9 (versionCode 11) Google Play Uretim surumu"),
+        ("f08501f", "27.12", "feat(security): Sybil risk motoru, ozel gorsel arama RLS ve SMTP korumasi"),
+        ("e8c3788", "24.12", "chore(release): v1.1.0 (vc14) Mesajlar, bildirim ve kategori guncellemesi"),
+        ("5aab9ff", "24.12", "feat(discover-filters): ikonlu kategori cubugu ve Filtrele/Sirala penceresi"),
+        ("48c7539", "24.12", "feat(messages-notifications): Mesajlar sekmesi ve Realtime bildirimler"),
+        ("954f70b", "22.12", "build(android-16kb): Expo SDK 53 + RN 0.79.6 + NDK 27 ile 16 KB uyumu"),
         ("202c1d7", "20.12", "fix(ui-layout): 4:3 gorsel orani sag bosluk ve kart tasma hatasi giderildi"),
-        ("c0f7de7", "20.12", "style(ui): 4:3 gorsel oranlari, satir hizalama ve suslu Pala Studiyo rozeti"),
         ("ef24f1d", "20.12", "feat(h6-hardening): guven puani anti-gaming ve idempotent offline senkron"),
-        ("49bf6dd", "12.12", "chore(admob): gercek Google AdMob Uygulama ve Banner kimlikleri (v1.0.8)"),
+        ("49bf6dd", "12.12", "chore(admob): gercek Google AdMob Uygulama ve Banner kimlikleri"),
         ("b500986", "11.12", "feat(trust-badge): .edu.tr onay + teslim sayisi + sikayet guven rozeti"),
         ("3f26023", "11.12", "feat(visual-search): kamera ve Supabase Storage ile gorselden benzer ilan arama"),
-        ("779c909", "11.12", "feat(push-chat): talep kabul/red, teslim onayi ve teslim noktasi push bildirimi"),
-        ("b759526", "10.12", "feat(ux-kvkk): kategoriler, ilan duzenleme, sikayet ve KVKK hesap silme"),
     ]
     pdf.set_font("Arial", "B", 8.2)
     pdf.set_fill_color(*SOFT)
@@ -173,9 +173,14 @@ def build_pdf():
 
     pdf.band("5. Öne Çıkan Özellik (visual-search) ve Yeniden Yapsaydım")
     pdf.bullet(
-        "Görselden Benzer İlan Arama (3f26023)",
-        "app/gorsel-ara.tsx + kd-image-match Edge Function: fotoğraf Supabase Storage'a yüklenir, RGB histogram (%45), "
-        "4x4 parlaklık (%30) ve 64-bit aHash (%25) imzası kd_items.image_signature önbelleğiyle karşılaştırılıp % eşleşme döner.",
+        "Görselden Benzer İlan Arama & Özel Storage RLS (3f26023, f08501f)",
+        "Sorgu fotoğrafı public=false olan kampusdevir-visual-private bucket'ına auth.uid() klasör RLS'i ile yüklenir; "
+        "kd-image-match v2 JWT/sahiplik doğrulaması yapıp imzayı çıkardıktan hemen sonra fotoğrafı siler.",
+    )
+    pdf.bullet(
+        "Çoklu Hesap (Sybil) Risk Motoru & SMTP Koruması (f08501f)",
+        "kd_security_signals tuzlu SHA-256 IP + cihaz sinyali + hızlı işlem + hesap yaşını birlikte puanlar (>=60 engel; "
+        "kampüs Wi-Fi tek başına engellemez). SMTP şifresi Deno.env / service_role kilitli Vault'ta korunur.",
     )
     pdf.bullet(
         "Yeniden Yapsaydım Neyi Farklı Yapardım? (4 Madde)",
