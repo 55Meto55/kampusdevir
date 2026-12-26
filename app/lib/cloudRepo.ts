@@ -1,4 +1,11 @@
-import { supabase, uploadMediaIfLocal, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
+import {
+  supabase,
+  uploadMediaIfLocal,
+  uploadPrivateVisualSearchImage,
+  getOrCreateDeviceHash,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+} from '@/lib/supabase';
 import { sendPushNotificationToUser } from '@/lib/notifications';
 import type { User, Item, Request, ChatMessage, VisualMatchResult } from '@/types';
 
@@ -151,6 +158,20 @@ export const cloudUsersRepo = {
   async deleteMyAccount(): Promise<void> {
     const { error } = await supabase.rpc('kd_delete_my_account');
     if (error) throw new Error(error.message);
+  },
+
+  async recordDeviceSignal(
+    action: 'session_open' | 'confirm_delivery' = 'session_open'
+  ): Promise<void> {
+    try {
+      const deviceHash = await getOrCreateDeviceHash();
+      await supabase.rpc('kd_record_device_signal', {
+        p_device_hash: deviceHash,
+        p_action: action,
+      });
+    } catch {
+      // Security signal telemetry must never interrupt user flow
+    }
   },
 };
 
@@ -357,6 +378,7 @@ export const cloudRequestsRepo = {
   },
 
   async confirmDelivery(requestId: number, actorUserId?: number): Promise<void> {
+    await cloudUsersRepo.recordDeviceSignal('confirm_delivery');
     const before = await this.findById(requestId);
     const { error } = await supabase.rpc('kd_confirm_delivery', { p_request_id: requestId });
     if (error) throw new Error(error.message);
@@ -558,14 +580,11 @@ export const cloudVisualSearchRepo = {
     localImageUri: string,
     excludeOwnerId?: number
   ): Promise<{
-    uploadedUrl: string;
+    storagePath: string;
     totalScanned: number;
     matches: VisualMatchResult[];
   }> {
-    const uploadedUrl = await uploadMediaIfLocal(localImageUri, 'visual-search');
-    if (!uploadedUrl) {
-      throw new Error('Görsel Supabase Storage üzerine yüklenemedi.');
-    }
+    const storagePath = await uploadPrivateVisualSearchImage(localImageUri);
 
     const {
       data: { session },
@@ -582,7 +601,7 @@ export const cloudVisualSearchRepo = {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        imageUrl: uploadedUrl,
+        storagePath,
         excludeOwnerId,
         limit: 8,
       }),
@@ -594,7 +613,7 @@ export const cloudVisualSearchRepo = {
     }
 
     return {
-      uploadedUrl,
+      storagePath,
       totalScanned: Number(json.totalScanned || 0),
       matches: (json.matches || []) as VisualMatchResult[],
     };

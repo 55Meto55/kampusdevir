@@ -125,14 +125,21 @@ function computeSimilarityScore(sigA: ImageSignature, sigB: ImageSignature): {
   return { score, reason };
 }
 
+const PRIVATE_VISUAL_BUCKET = 'kampusdevir-visual-private';
+const PUBLIC_MEDIA_BUCKET = 'kampusdevir-media';
+
+function signatureFromBytes(buf: Uint8Array): ImageSignature | null {
+  const decoded = decodeImageBytes(buf);
+  if (!decoded) return null;
+  return computeSignature(decoded.width, decoded.height, decoded.rgba);
+}
+
 async function fetchImageSignature(url: string): Promise<ImageSignature | null> {
   try {
     const res = await fetch(url);
     if (!res.ok) return null;
     const buf = new Uint8Array(await res.arrayBuffer());
-    const decoded = decodeImageBytes(buf);
-    if (!decoded) return null;
-    return computeSignature(decoded.width, decoded.height, decoded.rgba);
+    return signatureFromBytes(buf);
   } catch {
     return null;
   }
@@ -144,26 +151,85 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const { imageUrl, excludeOwnerId, limit = 8 } = await req.json();
-    if (!imageUrl || typeof imageUrl !== 'string') {
-      return new Response(JSON.stringify({ error: 'imageUrl gerekli.' }), {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const authHeader = req.headers.get('Authorization') || '';
+
+    // 1) Strict JWT Authentication check
+    const callerClient = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: authHeader } },
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const {
+      data: { user: caller },
+    } = await callerClient.auth.getUser();
+
+    if (!caller) {
+      return new Response(JSON.stringify({ error: 'Görsel arama için yetkili oturum gerekli.' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const { storagePath, imageUrl, excludeOwnerId, limit = 8 } = await req.json();
+    let querySig: ImageSignature | null = null;
+
+    // 2) Preferred secure path: Private bucket ('kampusdevir-visual-private') with strict folder ownership check
+    if (typeof storagePath === 'string' && storagePath.trim().length > 0) {
+      const cleanPath = storagePath.trim().replace(/^\/+/, '');
+      if (!cleanPath.startsWith(`${caller.id}/`) || cleanPath.includes('..')) {
+        return new Response(
+          JSON.stringify({ error: 'Yetkisiz görsel erişim yolu reddedildi.' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const { data: blob, error: dlErr } = await supabase.storage
+        .from(PRIVATE_VISUAL_BUCKET)
+        .download(cleanPath);
+
+      // Immediately purge temporary private visual-search photo after reading bytes
+      await supabase.storage.from(PRIVATE_VISUAL_BUCKET).remove([cleanPath]).catch(() => {});
+
+      if (dlErr || !blob) {
+        return new Response(
+          JSON.stringify({ error: 'Özel arama görseli okunamadı.' }),
+          { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      querySig = signatureFromBytes(new Uint8Array(await blob.arrayBuffer()));
+    } else if (typeof imageUrl === 'string' && imageUrl.trim().length > 0) {
+      // Backwards-compatible fallback ONLY for caller's own Supabase Storage folder (blocks SSRF & cross-user URLs)
+      const allowedPrefix = `${supabaseUrl}/storage/v1/object/public/${PUBLIC_MEDIA_BUCKET}/${caller.id}/`;
+      if (!imageUrl.startsWith(allowedPrefix)) {
+        return new Response(
+          JSON.stringify({ error: 'Yalnızca kendi oturumunuza ait yüklenmiş görseller taranabilir.' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      querySig = await fetchImageSignature(imageUrl);
+      const relPath = imageUrl.slice(`${supabaseUrl}/storage/v1/object/public/${PUBLIC_MEDIA_BUCKET}/`.length);
+      if (relPath.includes('/visual-search-')) {
+        await supabase.storage.from(PUBLIC_MEDIA_BUCKET).remove([relPath]).catch(() => {});
+      }
+    } else {
+      return new Response(JSON.stringify({ error: 'storagePath gerekli.' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
-    const querySig = await fetchImageSignature(imageUrl);
     if (!querySig) {
       return new Response(
         JSON.stringify({ error: 'Görsel analiz edilemedi. Lütfen JPEG veya PNG fotoğraf seçin.' }),
         { status: 422, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
 
     const { data: items, error } = await supabase
       .from('kd_items')
@@ -188,12 +254,15 @@ Deno.serve(async (req: Request) => {
 
       let itemSig = item.image_signature as ImageSignature | null;
       if (!itemSig || itemSig.v !== 1) {
-        itemSig = await fetchImageSignature(item.image_uri);
-        if (itemSig) {
-          await supabase
-            .from('kd_items')
-            .update({ image_signature: itemSig })
-            .eq('id', item.id);
+        // Restrict item image signature extraction strictly to project Storage URLs
+        if (String(item.image_uri).startsWith(`${supabaseUrl}/storage/`)) {
+          itemSig = await fetchImageSignature(item.image_uri);
+          if (itemSig) {
+            await supabase
+              .from('kd_items')
+              .update({ image_signature: itemSig })
+              .eq('id', item.id);
+          }
         }
       }
 
@@ -212,8 +281,8 @@ Deno.serve(async (req: Request) => {
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
-  } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
+  } catch {
+    return new Response(JSON.stringify({ error: 'Görsel eşleştirme sırasında sunucu hatası oluştu.' }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

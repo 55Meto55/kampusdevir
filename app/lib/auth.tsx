@@ -4,7 +4,12 @@ import { createContext, useContext, useState, useEffect, useCallback, type React
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { initDatabase } from '@/lib/db';
-import { supabase, SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
+import {
+  supabase,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+  getOrCreateDeviceHash,
+} from '@/lib/supabase';
 import { cloudUsersRepo } from '@/lib/cloudRepo';
 import {
   registerForPushNotificationsAsync,
@@ -106,6 +111,7 @@ async function verifyEmailOtpEdge(
   otpCode: string,
   displayName?: string
 ): Promise<{ profile?: User; error?: string }> {
+  const deviceHash = await getOrCreateDeviceHash();
   const res = await fetch(`${SUPABASE_URL}/functions/v1/kd-email-otp`, {
     method: 'POST',
     headers: {
@@ -117,6 +123,7 @@ async function verifyEmailOtpEdge(
       email: normalizedEmail,
       otp: otpCode,
       displayName: displayName?.trim() || undefined,
+      deviceHash,
     }),
   });
 
@@ -148,6 +155,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const profile = await cloudUsersRepo.ensureProfile(authUid, email, displayName);
         setState({ user: profile, isAuthenticated: true, isLoading: false });
+        void cloudUsersRepo.recordDeviceSignal('session_open');
         void registerForPushNotificationsAsync().then(token => {
           if (token && token !== profile.expo_push_token) {
             void cloudUsersRepo.savePushToken(profile.id, token);

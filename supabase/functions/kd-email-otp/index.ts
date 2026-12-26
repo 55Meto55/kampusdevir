@@ -47,6 +47,20 @@ async function hmacSha256Hex(secret: string, payload: string): Promise<string> {
     .join("");
 }
 
+async function sha256Hex(payload: string): Promise<string> {
+  const enc = new TextEncoder();
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode(payload));
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function extractClientIp(req: Request): string | null {
+  const xff = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "";
+  const ip = xff.split(",")[0]?.trim() || "";
+  return ip.length >= 3 ? ip : null;
+}
+
 async function deriveInternalPassword(email: string, secret: string): Promise<string> {
   const hex = await hmacSha256Hex(secret, `kd-auth-v2:${email}`);
   return `Kd#${hex.slice(0, 28)}9z`;
@@ -111,9 +125,27 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      // Vault kasasından SMTP yapılandırmasını al
-      const { data: smtpCfg, error: smtpCfgErr } = await adminClient.rpc("kd_get_smtp_config");
-      if (smtpCfgErr || !smtpCfg?.user || !smtpCfg?.pass) {
+      // Öncelik 1: Sunucu ortam değişkenleri (Deno.env secrets — sıfır kesintili şifre rotasyonu)
+      // Öncelik 2: service_role kilitli şifreli Supabase Vault (kd_get_smtp_config)
+      const envSmtpUser = Deno.env.get("SMTP_USER")?.trim();
+      const envSmtpPass = Deno.env.get("SMTP_PASS")?.trim();
+      let smtpCfg: { host?: string; port?: number; user?: string; pass?: string } | null = null;
+
+      if (envSmtpUser && envSmtpPass) {
+        smtpCfg = {
+          host: Deno.env.get("SMTP_HOST")?.trim() || "smtp.gmail.com",
+          port: Number(Deno.env.get("SMTP_PORT") || 465),
+          user: envSmtpUser,
+          pass: envSmtpPass,
+        };
+      } else {
+        const { data: vaultCfg, error: smtpCfgErr } = await adminClient.rpc("kd_get_smtp_config");
+        if (!smtpCfgErr && vaultCfg?.user && vaultCfg?.pass) {
+          smtpCfg = vaultCfg;
+        }
+      }
+
+      if (!smtpCfg?.user || !smtpCfg?.pass) {
         return jsonResponse(
           { error: "E-posta sunucu yapılandırması bulunamadı." },
           500
@@ -154,33 +186,41 @@ Deno.serve(async (req: Request) => {
         },
       });
 
-      await transporter.sendMail({
-        from: `"KampüsDevir Kampüs Doğrulama" <${smtpCfg.user}>`,
-        to: normalizedEmail,
-        subject: `${otpCode} — KampüsDevir (.edu.tr) Giriş Doğrulama Kodunuz`,
-        text: `Merhaba,\n\nKampüsDevir (${universityDomain}) hesabınız için tek kullanımlık doğrulama kodunuz: ${otpCode}\n\nBu kod 5 dakika boyunca geçerlidir. Kodu kimseyle paylaşmayın.\n\nKampüsDevir — Kampüs İçi Güvenli Paylaşım Ağı`,
-        html: `
-          <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#ffffff;">
-            <div style="background:linear-gradient(135deg,#0d47a1,#1976d2);padding:24px;text-align:center;color:#ffffff;">
-              <h1 style="margin:0;font-size:24px;">KampüsDevir</h1>
-              <p style="margin:6px 0 0;font-size:13px;opacity:0.9;">.edu.tr Doğrulamalı Kampüs Paylaşım Ağı</p>
-            </div>
-            <div style="padding:28px 24px;color:#0f172a;">
-              <p style="margin:0 0 12px;font-size:15px;">Merhaba,</p>
-              <p style="margin:0 0 20px;font-size:14px;color:#475569;line-height:1.5;">
-                <strong>${normalizedEmail}</strong> (${universityDomain}) kurumsal öğrenci hesabınızla giriş yapmak için tek kullanımlık 6 haneli doğrulama kodunuz:
-              </p>
-              <div style="background:#eff6ff;border:2px dashed #1d4ed8;border-radius:12px;padding:18px;text-align:center;margin:0 0 20px;">
-                <span style="font-size:34px;font-weight:800;letter-spacing:8px;color:#0d47a1;">${otpCode}</span>
+      try {
+        await transporter.sendMail({
+          from: `"KampüsDevir Kampüs Doğrulama" <${smtpCfg.user}>`,
+          to: normalizedEmail,
+          subject: `${otpCode} — KampüsDevir (.edu.tr) Giriş Doğrulama Kodunuz`,
+          text: `Merhaba,\n\nKampüsDevir (${universityDomain}) hesabınız için tek kullanımlık doğrulama kodunuz: ${otpCode}\n\nBu kod 5 dakika boyunca geçerlidir. Kodu kimseyle paylaşmayın.\n\nKampüsDevir — Kampüs İçi Güvenli Paylaşım Ağı`,
+          html: `
+            <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#ffffff;">
+              <div style="background:linear-gradient(135deg,#0d47a1,#1976d2);padding:24px;text-align:center;color:#ffffff;">
+                <h1 style="margin:0;font-size:24px;">KampüsDevir</h1>
+                <p style="margin:6px 0 0;font-size:13px;opacity:0.9;">.edu.tr Doğrulamalı Kampüs Paylaşım Ağı</p>
               </div>
-              <p style="margin:0;font-size:12px;color:#64748b;">
-                • Bu kod <strong>5 dakika</strong> süreyle geçerlidir ve yalnızca bir kez kullanılabilir.<br/>
-                • Bu isteği siz yapmadıysanız bu e-postayı dikkate almayabilirsiniz.
-              </p>
+              <div style="padding:28px 24px;color:#0f172a;">
+                <p style="margin:0 0 12px;font-size:15px;">Merhaba,</p>
+                <p style="margin:0 0 20px;font-size:14px;color:#475569;line-height:1.5;">
+                  <strong>${normalizedEmail}</strong> (${universityDomain}) kurumsal öğrenci hesabınızla giriş yapmak için tek kullanımlık 6 haneli doğrulama kodunuz:
+                </p>
+                <div style="background:#eff6ff;border:2px dashed #1d4ed8;border-radius:12px;padding:18px;text-align:center;margin:0 0 20px;">
+                  <span style="font-size:34px;font-weight:800;letter-spacing:8px;color:#0d47a1;">${otpCode}</span>
+                </div>
+                <p style="margin:0;font-size:12px;color:#64748b;">
+                  • Bu kod <strong>5 dakika</strong> süreyle geçerlidir ve yalnızca bir kez kullanılabilir.<br/>
+                  • Bu isteği siz yapmadıysanız bu e-postayı dikkate almayabilirsiniz.
+                </p>
+              </div>
             </div>
-          </div>
-        `,
-      });
+          `,
+        });
+      } catch {
+        // Asla SMTP kimlik veya iç sunucu hatasını istemciye sızdırma
+        return jsonResponse(
+          { error: "Doğrulama e-postası gönderilirken geçici bir sunucu hatası oluştu." },
+          502
+        );
+      }
 
       return jsonResponse({
         success: true,
@@ -391,6 +431,26 @@ Deno.serve(async (req: Request) => {
         if (updated) profile = updated;
       }
 
+      // Sybil anti-gaming sinyali: ham IP saklamadan yalnızca tuzlu SHA-256 hash + cihaz hash kaydet
+      try {
+        const clientIp = extractClientIp(req);
+        const ipHash = clientIp ? await sha256Hex(`kd-ip-salt-v1:${clientIp}`) : null;
+        const rawDeviceHash =
+          typeof body?.deviceHash === "string" && body.deviceHash.trim().length >= 8
+            ? body.deviceHash.trim().slice(0, 128)
+            : null;
+        if (profile?.id && (ipHash || rawDeviceHash)) {
+          await adminClient.from("kd_security_signals").insert({
+            user_id: profile.id,
+            device_hash: rawDeviceHash,
+            ip_hash: ipHash,
+            action: "otp_verify",
+          });
+        }
+      } catch {
+        // Sinyal kaydı ana oturum açma akışını kesmemeli
+      }
+
       return jsonResponse({
         session: {
           access_token: signInRes.data.session.access_token,
@@ -401,9 +461,9 @@ Deno.serve(async (req: Request) => {
     }
 
     return jsonResponse({ error: "Geçersiz işlem türü (send veya verify bekleniyor)." }, 400);
-  } catch (err: any) {
+  } catch {
     return jsonResponse(
-      { error: err?.message || "Sunucu hatası oluştu." },
+      { error: "İstek işlenirken beklenmeyen bir sunucu hatası oluştu." },
       500
     );
   }
