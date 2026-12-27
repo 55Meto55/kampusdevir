@@ -125,11 +125,14 @@ Deno.serve(async (req: Request) => {
         }
       }
 
-      // Öncelik 1: Sunucu ortam değişkenleri (Deno.env secrets — sıfır kesintili şifre rotasyonu)
+      // Öncelik 1: Sunucu ortam değişkenleri (Resend API veya Kurumsal/Gmail SMTP — sıfır kesintili geçiş)
       // Öncelik 2: service_role kilitli şifreli Supabase Vault (kd_get_smtp_config)
+      const resendApiKey = Deno.env.get("RESEND_API_KEY")?.trim();
+      const resendFrom = Deno.env.get("SMTP_FROM")?.trim() || Deno.env.get("RESEND_FROM")?.trim();
+
       const envSmtpUser = Deno.env.get("SMTP_USER")?.trim();
       const envSmtpPass = Deno.env.get("SMTP_PASS")?.trim();
-      let smtpCfg: { host?: string; port?: number; user?: string; pass?: string } | null = null;
+      let smtpCfg: { host?: string; port?: number; user?: string; pass?: string; from?: string } | null = null;
 
       if (envSmtpUser && envSmtpPass) {
         smtpCfg = {
@@ -137,15 +140,16 @@ Deno.serve(async (req: Request) => {
           port: Number(Deno.env.get("SMTP_PORT") || 465),
           user: envSmtpUser,
           pass: envSmtpPass,
+          from: Deno.env.get("SMTP_FROM")?.trim() || envSmtpUser,
         };
-      } else {
+      } else if (!resendApiKey) {
         const { data: vaultCfg, error: smtpCfgErr } = await adminClient.rpc("kd_get_smtp_config");
         if (!smtpCfgErr && vaultCfg?.user && vaultCfg?.pass) {
-          smtpCfg = vaultCfg;
+          smtpCfg = { ...vaultCfg, from: vaultCfg.user };
         }
       }
 
-      if (!smtpCfg?.user || !smtpCfg?.pass) {
+      if (!resendApiKey && (!smtpCfg?.user || !smtpCfg?.pass)) {
         return jsonResponse(
           { error: "E-posta sunucu yapılandırması bulunamadı." },
           500
@@ -175,24 +179,9 @@ Deno.serve(async (req: Request) => {
         return jsonResponse({ error: insertOtpErr.message }, 500);
       }
 
-      // Gerçek SMTP üzerinden .edu.tr adresine 6 haneli OTP e-postasını gönder
-      const transporter = nodemailer.createTransport({
-        host: smtpCfg.host || "smtp.gmail.com",
-        port: Number(smtpCfg.port || 465),
-        secure: true,
-        auth: {
-          user: smtpCfg.user,
-          pass: smtpCfg.pass,
-        },
-      });
-
-      try {
-        await transporter.sendMail({
-          from: `"KampüsDevir Kampüs Doğrulama" <${smtpCfg.user}>`,
-          to: normalizedEmail,
-          subject: `${otpCode} — KampüsDevir (.edu.tr) Giriş Doğrulama Kodunuz`,
-          text: `Merhaba,\n\nKampüsDevir (${universityDomain}) hesabınız için tek kullanımlık doğrulama kodunuz: ${otpCode}\n\nBu kod 5 dakika boyunca geçerlidir. Kodu kimseyle paylaşmayın.\n\nKampüsDevir — Kampüs İçi Güvenli Paylaşım Ağı`,
-          html: `
+      const mailSubject = `${otpCode} — KampüsDevir (.edu.tr) Giriş Doğrulama Kodunuz`;
+      const mailText = `Merhaba,\n\nKampüsDevir (${universityDomain}) hesabınız için tek kullanımlık doğrulama kodunuz: ${otpCode}\n\nBu kod 5 dakika boyunca geçerlidir. Kodu kimseyle paylaşmayın.\n\nKampüsDevir — Kampüs İçi Güvenli Paylaşım Ağı`;
+      const mailHtml = `
             <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:520px;margin:0 auto;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;background:#ffffff;">
               <div style="background:linear-gradient(135deg,#0d47a1,#1976d2);padding:24px;text-align:center;color:#ffffff;">
                 <h1 style="margin:0;font-size:24px;">KampüsDevir</h1>
@@ -212,8 +201,48 @@ Deno.serve(async (req: Request) => {
                 </p>
               </div>
             </div>
-          `,
-        });
+          `;
+
+      try {
+        if (resendApiKey && resendFrom) {
+          const resendRes = await fetch("https://api.resend.com/emails", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${resendApiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              from: `KampüsDevir Kampüs Doğrulama <${resendFrom}>`,
+              to: [normalizedEmail],
+              subject: mailSubject,
+              text: mailText,
+              html: mailHtml,
+            }),
+          });
+          if (!resendRes.ok) {
+            throw new Error("Mail API failed");
+          }
+        } else if (smtpCfg?.user && smtpCfg?.pass) {
+          // Port 465 -> SSL (secure: true), Port 587 -> STARTTLS (secure: false)
+          const smtpPort = Number(smtpCfg.port || 465);
+          const transporter = nodemailer.createTransport({
+            host: smtpCfg.host || "smtp.gmail.com",
+            port: smtpPort,
+            secure: smtpPort === 465,
+            auth: {
+              user: smtpCfg.user,
+              pass: smtpCfg.pass,
+            },
+          });
+
+          await transporter.sendMail({
+            from: `"KampüsDevir Kampüs Doğrulama" <${smtpCfg.from || smtpCfg.user}>`,
+            to: normalizedEmail,
+            subject: mailSubject,
+            text: mailText,
+            html: mailHtml,
+          });
+        }
       } catch {
         // Asla SMTP kimlik veya iç sunucu hatasını istemciye sızdırma
         return jsonResponse(
